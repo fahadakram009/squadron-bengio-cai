@@ -50,7 +50,7 @@ Act 3: "Two questions that need the whole archive. The router scores them above 
 
 Act 4: "And now the traps. 'Why did the ring light up?' is four words. It needs the archive, but it has no features to score, so the router sends it to memory. And a trivia question stuffed with compare, contrast, reconcile, correlate gets pushed into the agent loop. Those are the honest limits: the router reads the surface of the question, and a four-word question has no surface."
 
-The bill: "Six of eight routed the way a human would. Against running the agent loop on everything, the adaptive router spends 70 percent fewer tokens and cuts time to first token by 74 percent."
+The bill: "Six of eight routed the way a human would. Against running the agent loop on everything, the adaptive router spends 62 percent fewer tokens and cuts time to first token by 67 percent, with the two traps counted against it."
 
 ## 2:50 Results (slide 5), 25 s
 
