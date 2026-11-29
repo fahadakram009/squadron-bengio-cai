@@ -1,6 +1,7 @@
-# Week 9 lightning talk: Smart Epistemic Triage (adaptive RAG routing)
+# Week 9 lightning talk: smart search routing for AI assistants
 
-Speaker: Fahad Akram, Systems Architect, Squadron Bengio. Target length 3:30. Six slides, one live terminal.
+Speaker: Fahad, Systems Architect, Squadron Bengio. Target length 3:30. Eight slides, one live terminal.
+The same notes are in the notes pane of `Week09_Adaptive_RAG_Routing.pptx`.
 
 **Before class.** Open a terminal in `mission-09`, large font, and keep this ready:
 
@@ -12,61 +13,62 @@ python presentation/router_demo.py --step
 
 ---
 
-## Background in one minute (read this before you practise)
+## Background in plain words (read this once before you practise)
 
-- **RAG** means retrieval-augmented generation: before the model answers, we search a document store and paste the best passages into the prompt, so the model answers from evidence instead of memory.
-- **Naive RAG** always retrieves, for every question. That wastes time and tokens on questions the model already knows ("over-retrieval"), and it still fails on questions that need facts from several documents combined ("under-retrieval"), because one search gives one bag of passages.
-- **Adaptive RAG** (Jeong et al., 2024) puts a small classifier in front: it reads the question, estimates how complex it is, and picks one of three routes. Route A: no retrieval, answer from memory. Route B: one search, one answer. Route C: an agent loop that splits the question into sub-questions and searches for each in turn.
-- **TTFT** is time to first token, the delay before the user sees the answer start. Retrieval and long prompts add to it.
-- **TorchTPU** is the open-source PyTorch backend for Google TPUs. Our router probes for a TPU, then a GPU, then the CPU, and runs its small embedding math on whatever it finds. On the laptop it falls back to CPU; on a free Colab TPU the same script picks the TPU.
+- **Looking things up.** Modern AI assistants do not only answer from memory. For many questions they first search a collection of documents, read the pages that look related, and answer from those pages. The technical name is retrieval-augmented generation, RAG. You can just say "looking things up".
+- **Why it helps.** Facts the AI never learned, or learned wrong, come from real documents, so it makes up fewer things.
+- **Why it costs.** Every lookup takes time, and the pages it finds make the prompt about 420 words longer. The AI has to read all of that before it can start answering. "Tokens" are roughly words.
+- **The mistake.** A simple system looks up for every question, even "what is 15 percent of 240". And for questions that need several facts in a row, one lookup is not enough.
+- **Our fix.** A tiny judge reads the question first and picks a route: A, answer from memory; B, one lookup; C, split the question into smaller ones and look each up in turn.
+- **Hardware.** The judge's small piece of maths runs on whatever the computer has: Google's free TPU chips, a graphics card, or a plain laptop. Same code everywhere.
 
 ---
 
 ## 0:00 Cover (slide 1), 15 s
 
-"I am Fahad, Systems Architect of Squadron Bengio. In three minutes: why always searching is a mistake, how our router decides whether a question needs zero, one or many searches, and a live obstacle course of questions designed to fool it."
+"Hello everyone, I am Fahad from Squadron Bengio. My topic is smart search routing for AI assistants. In three minutes: how an AI assistant looks things up and why doing that for every question is a mistake; how our small judge decides whether a question needs no lookup, one lookup, or several; and a live test with questions built to trick it."
 
-## 0:15 The problem (slide 2), 40 s
+## 0:15 How an AI looks things up (slide 2), 35 s
 
-"Retrieval-augmented generation means: search first, then answer from the passages you found. Naive RAG does that for every question. Two things go wrong. Over-retrieval: for 'what is fifteen percent of 240' it searches an astrophysics archive, pays for the search and for 400 extra prompt tokens, and gains nothing. Under-retrieval: for 'compare the ring before and after the neutrino burst' one search returns one bag of passages, and a question that needs three facts chained together gets a half answer.
+"Modern AI assistants do not only answer from memory. For many questions they first search a collection of documents, take the pages that look related, read them, and answer from those pages. That is good: facts the AI never learned come from real documents, so it makes up fewer things. The catch is cost. Every lookup takes time, and the pages make the prompt about four hundred words longer. A simple system does this for every question, even when the question does not need it."
 
-So the cost and the quality problem have the same cause: one fixed strategy for every question."
+## 0:50 The problem (slide 3), 35 s
 
-## 0:55 How the router decides (slide 3), 45 s
+"Two things go wrong. Too much looking up: for 'what is fifteen percent of 240' the system searches a space-science archive for a multiplication, 151 milliseconds and 840 words, when memory would cost 38 milliseconds and 160 words. Too little looking up: for a question that compares the ring before and after the explosion, one search brings back one pile of pages, but the question needs three facts in a row, so the answer is only half right. Same cause both times: nobody looks at the question before deciding how to answer."
 
-"Our router computes a complexity score between 0 and 1 from three ingredients. Lexical: does the question contain relational words like compare, before and after, determine, and how many domain entities and clauses it has. Semantic: a small embedding of the question compared to prototypes of the three routes, computed in bfloat16 on whatever hardware we find, TPU, GPU or CPU. And parametric confidence: a lexicon of things the model knows by heart, constants, definitions, arithmetic, which pulls the score down.
+## 1:25 How the judge decides (slide 4), 45 s
 
-Two thresholds cut the score into three routes. Below 0.30: Route A, answer from memory, 38 milliseconds, 160 tokens. Up to 0.60: Route B, one search, 151 milliseconds, 840 tokens. Above: Route C, the agent loop, which splits the question into ordered sub-questions, 365 to 578 milliseconds and up to 2,200 tokens."
+"Our judge gives every question a score from zero to one, from three parts. What the words say: does it ask to compare or combine things, how many technical names, how many parts. What it looks like: how similar it is to known examples of each route, a tiny piece of maths that runs on any computer. And what the AI already knows: constants, definitions, arithmetic pull the score down.
 
-## 1:40 Live obstacle course (slide 4 on screen, terminal in front), 70 s
+Two cut-off points turn the score into a route. Below 0.30: answer from memory, 38 milliseconds. Up to 0.60: one lookup, 151 milliseconds. Above 0.60: split the question into smaller ones, look each up, join the answers. That is the expensive route, up to 578 milliseconds."
 
-Switch to the terminal. Press Enter through the acts.
+## 2:10 Live obstacle course (slide 5 on screen, terminal in front), 55 s
 
-Act 1: "Two questions that sound hard. The star losing half its mass is arithmetic, the proton question is a fact every model knows. Both score under 0.30, Route A, no search."
+Switch to the terminal and press Enter between the acts.
 
-Act 2: "Two plain lookups, one number each. Route B, one search."
+Act 1: "Two questions that sound hard but are not. The star losing half its mass is arithmetic. The proton question is a fact every AI knows. Low score, no lookup."
 
-Act 3: "Two questions that need the whole archive. The router scores them above 0.60, Route C, and splits them into hops. Look at the sub-queries."
+Act 2: "Two plain lookups, one number each. Route B."
 
-Act 4: "And now the traps. 'Why did the ring light up?' is four words. It needs the archive, but it has no features to score, so the router sends it to memory. And a trivia question stuffed with compare, contrast, reconcile, correlate gets pushed into the agent loop. Those are the honest limits: the router reads the surface of the question, and a four-word question has no surface."
+Act 3: "Two questions that need several facts. High score, Route C, and you can see the smaller questions the judge made."
 
-The bill: "Six of eight routed the way a human would. Against running the agent loop on everything, the adaptive router spends 62 percent fewer tokens and cuts time to first token by 67 percent, with the two traps counted against it."
+Act 4: "The traps. 'Why did the ring light up?' is four words. It needs a lookup, but it is too short to judge, so it goes to memory. And a simple question dressed up in fancy words gets pushed into the expensive route. Those are the honest limits: the judge reads the surface of the question."
 
-## 2:50 Results (slide 5), 25 s
+## 3:05 The savings (slide 6), 20 s
 
-"On the module's own benchmark, thirty labelled questions, ten per route, it is thirty for thirty, and every threshold pair in a sweep stays at one hundred percent, so it is not balanced on an edge. Against always-multi-hop it saves 60 percent of tokens; on the simple questions it saves 40 percent against always-single-search, which cannot answer the hard questions at all."
+"Compared with doing several lookups for everything, the only fixed strategy that answers every question, the judge cuts the words the AI reads by sixty-two percent and starts answering sixty-seven percent sooner, with the two traps counted against it. On our test set of thirty questions it gets thirty right."
 
-## 3:15 Take-away (slide 6), 15 s
+## 3:25 The lesson and thanks (slides 7 and 8), 15 s
 
-"Route by what the question needs, not by how it sounds. The classifier is cheap, the thresholds decide where the compute goes, and the failure cases tell you what to add next: a model-based judge for very short questions. Code is in our repository. Thank you."
+"Decide by what the question needs, not by how it sounds. The judge is cheap, two numbers set the budget, and the same code runs on any computer. Code is in our repository. Thank you, questions?"
 
 ---
 
 ## If asked
 
-- **What is the semantic part, really?** A 256-dimensional hashed bag-of-character-trigrams vector, unit length, compared by cosine to three prototype vectors built from example queries, then a softmax. It is deliberately tiny so it runs in under a millisecond on any device; a real deployment would use a sentence embedding model.
-- **Where do the thresholds come from?** The briefing fixes the shape (two thresholds); we chose 0.30 and 0.60 and verified on the benchmark that every pair from 0.20 to 0.40 and 0.50 to 0.70 gives the same accuracy.
-- **Is the cost model measured?** The TTFT and token numbers come from an explicit model: prefill time proportional to prompt length, 85 ms per retrieval, 100 ms per extra planning hop, 420 context tokens and 260 generated tokens per hop. The savings are computed from it, not asserted; swap in your own numbers and the script recomputes.
-- **How does it fail?** Very short questions and keyword stuffing, shown live. Both are surface problems: the fix is a learned classifier or a model judge for the ambiguous band, which is what the paper does.
-- **Did you run on a TPU?** On the laptop it falls back to CPU. The dispatch code is the same; on Colab with torch_tpu installed `get_compute_device()` returns the TPU and the bfloat16 matmul benchmark runs there.
-- **What are the hops?** Route C splits the question on relational connectors into ordered sub-queries, and marks the last one as depending on the earlier ones, so the agent loop answers them in order and feeds each answer into the next.
+- **How does the judge measure what a question looks like?** It turns the question into a short list of numbers and compares it with example questions for each route. It is kept tiny so it runs anywhere; a real product would use a bigger language model for this step.
+- **Where do 0.30 and 0.60 come from?** We chose them and checked that moving them up or down by a lot does not change the test results.
+- **Are the times and word counts measured?** They come from a simple cost model: a search takes 85 milliseconds, each extra round adds 100, each lookup adds 420 words of reading. Change the numbers and the script recalculates.
+- **How does it fail?** Very short questions, and simple questions dressed up in fancy words, as shown live. The fix is a smarter judge for the unclear middle cases.
+- **Did it run on special hardware?** On my laptop it runs on the normal processor. The same code picks Google's free TPU chip automatically when one is there.
+- **What are the smaller questions in Route C?** The judge splits the question at words like "compare" or "and then", keeps them in order, and marks the last one as depending on the earlier ones, so the lookups happen in the right order.
