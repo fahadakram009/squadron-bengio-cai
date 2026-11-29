@@ -19,7 +19,7 @@
 | **Systems Architect** | `[Insert Name]` | `swarm_state_graph_architect.py` | `[PASS / VERIFIED]` |
 | **Communications & Protocol Officer** | `[Insert Name]` | `handoff_contract_protocol.py` | `[PASS / VERIFIED]` |
 | **Data & Payload Specialist** | `[Insert Name]` | `blackboard_debate_consensus.py` | `[PASS / VERIFIED]` |
-| **Security & Ethics Sentinel** | `[Insert Name]` | `deadlock_byzantine_sentinel.py` | `[PASS / VERIFIED]` |
+| **Security & Ethics Sentinel** | `Janusz Manczak` | `deadlock_byzantine_sentinel.py` | `PASS (12/12)` |
 
 ---
 
@@ -135,7 +135,9 @@ graph TD
 | :--- | :--- | :--- | :--- |
 | **Diamond Convergent DAG** | `Root -> {B, C} -> Merge` (`BLACK` cross-edge) | `cycle = []` *(0 False Positives)* | `ALLOW_DISPATCH` |
 | **Ship Anomaly 11 Circular Wait** | `Astrogation -> ProtocolValidator -> PayloadBuilder -> Astrogation` | `['Astrogation', 'ProtocolValidator', 'PayloadBuilder', 'Astrogation']` | `PREEMPT_EDGE (PayloadBuilder -> Astrogation)` |
-| **Byzantine Rogue Telemetry** | `[301.2, 300.8, 301.5, 300.9, -999.0]` km/s | `z_MAD = 2921.6 > 3.5` | `QUARANTINE_BYZANTINE_NODE` |
+| **Byzantine Rogue Telemetry** | `[-301.2, -300.8, -301.5, -300.9, 999.0]` km/s | `z_MAD = 2922.6 > 3.5` (`Rogue_Spoofer`) | `QUARANTINE_BYZANTINE_NODE` |
+
+- **Security Analysis:** Unstructured multi-agent delegation suffers from **Coffman circular wait deadlocks** (`Ship Anomaly 11`) and **Byzantine telemetry poisoning**. `WaitForGraphMonitor` runs $\mathcal{O}(|\mathcal{V}| + |\mathcal{E}_W|)$ 3-Color DFS (`WHITE=0`, `GRAY=1`, `BLACK=2`) before dispatch: edges reaching a `BLACK` node represent safe convergent diamond DAG merges (0 false positives), whereas edges targeting an active `GRAY` ancestor extract the exact minimal cycle `[v, ..., u, v]` (including self-loops and stemmed cycles). `SupervisorDeadlockArbiter` then restores acyclicity deterministically by pre-empting the edge with minimum `(priority, waiter, holder)`. Downstream, `ByzantineSwarmFirewall` replaces fragile mean/standard-deviation filtering (which outliers corrupt) with median/MAD modified z-scores ($z_{\text{MAD}} > 3.5$), immediately quarantining extreme/non-finite (`NaN`/`inf`) rogue probes and halting runaway swarms via the cumulative token circuit breaker (`> max_swarm_tokens`).
 
 ---
 
@@ -154,7 +156,26 @@ graph TD
 Paste the terminal output from running all four Python verification suites:
 
 ```text
-[Paste your terminal output from running swarm_state_graph_architect.py, handoff_contract_protocol.py, blackboard_debate_consensus.py, and deadlock_byzantine_sentinel.py here]
+$ python deadlock_byzantine_sentinel.py
+[Diamond DAG Check] BLACK cross-edge accepted with 0 false positives.
+[Ship Anomaly 11 Resolved] cycle=['Astrogation', 'ProtocolValidator', 'PayloadBuilder', 'Astrogation'] | preempted=(PayloadBuilder -> Astrogation) | post_cycle=[]
+[Byzantine Firewall] clean=['Probe_Alpha', 'Probe_Beta', 'Probe_Gamma', 'Probe_Delta'] | quarantined=['Rogue_Spoofer']
+[PASS] Part 4 Security: 3-Color DFS Deadlock Arbiter & Byzantine Firewall Confirmed.
+
+--- Deadlock & Byzantine Sentinel Verification Suite (Janusz Manczak) ---
+  [PASS] Diamond DAG (BLACK cross-edge) yields empty cycle
+  [PASS] Ship Anomaly 11 cycle extracted and broken at lowest-priority edge (PayloadBuilder -> Astrogation)
+  [PASS] Stem leading into cycle extracts minimal loop [A, B, C, A] excluding stem
+  [PASS] Self-loop [SelfWaiter, SelfWaiter] detected and cleared
+  [PASS] Acyclic graph returns empty detected_cycle and preempted_edge=None
+  [PASS] Lexicographic tie-breaker selects (Alpha -> Gamma) when priorities tie at 3
+  [PASS] Disjoint cycles resolved sequentially until post_resolution_cycle == []
+  [PASS] Byzantine MAD z-score quarantines Rogue=999.0 while retaining 4 honest probes
+  [PASS] Empty telemetry readings handled gracefully ({}, [])
+  [PASS] NaN and Inf telemetry quarantined without corrupting finite cluster
+  [PASS] Zero-MAD consensus keeps identical probes and quarantines Spoof=5.05
+  [PASS] Token circuit breaker trips strictly > max_swarm_tokens and rejects negative tokens
+--- 12 passed, 0 failed ---
 ```
 
 ---
