@@ -1,0 +1,188 @@
+{
+  "mission": "ps09",
+  "station": "01 Systems Architect",
+  "mode": "selftest",
+  "timestamp": "2026-11-29T23:18:10",
+  "python": "3.12.15",
+  "torch": "2.14.1",
+  "device": "cpu",
+  "passed": 35,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "device dispatch order tpu > cuda > cpu and the result is consistent with the probes",
+      "passed": true,
+      "detail": "device cpu"
+    },
+    {
+      "name": "telemetry matches the device and names a torch.compile backend",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "bfloat16 matmul runs on the selected device",
+      "passed": true,
+      "detail": "0.993 ms for 128x128"
+    },
+    {
+      "name": "hashed embedding is deterministic, unit length, bfloat16 on the device",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "similar queries are closer than unrelated ones",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "instructor harness: the three queries route A, B, C",
+      "passed": true,
+      "detail": "0.00, 0.51, 0.79"
+    },
+    {
+      "name": "scores lie in [0, 1] and are ordered A < B < C on the instructor queries",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "thresholds: classify() follows the briefing's two-threshold rule",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "invalid thresholds and max_hops are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "adding relational operators and a second clause raises the score",
+      "passed": true,
+      "detail": "0.33 -> 0.78"
+    },
+    {
+      "name": "parametric indicators lower the score",
+      "passed": true,
+      "detail": "0.26 -> 0.00"
+    },
+    {
+      "name": "features expose every term of the score",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "decomposition: the instructor's multi-hop query splits into ordered sub-queries within max_hops",
+      "passed": true,
+      "detail": "Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ring kinematics? | How R136 UV flux ionizes the surrounding LMC filaments (given the results of hops 1-1)?"
+    },
+    {
+      "name": "decomposition: the dependent tail is marked as depending on earlier hops",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "decomposition: a single-hop query stays whole",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "decomposition: plain 'and' between long clauses is the fallback split",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "decomposition: never more than max_hops sub-queries",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "briefing spellings AdaptiveRAGRouter / decompose_multihop_query are available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "route A: zero hops, no sub-queries; route B: one hop; route C: hops = number of sub-queries (>= 2)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "cost model: tokens grow linearly with hops and TTFT is monotone in hops",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "route A saves more than 60 % of tokens and TTFT against forced single-step retrieval",
+      "passed": true,
+      "detail": "tokens 81.0%, TTFT 75%"
+    },
+    {
+      "name": "route B saves against always-multi-hop, a 2-hop route C saves less, a max-hop route C saves nothing",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "TPU factor: the same request is faster on tpu than on cpu in the model",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "decision is JSON serialisable",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "routing is deterministic",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "benchmark: 30 labelled queries, accuracy at least 0.9 with the default thresholds",
+      "passed": true,
+      "detail": "1.000"
+    },
+    {
+      "name": "benchmark: no Route A query is sent to the multi-hop loop and no Route C query is left without retrieval",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "benchmark: adaptive routing uses far fewer tokens than always-multi-hop (the only static policy that answers every query)",
+      "passed": true,
+      "detail": "26,560 vs 66,000"
+    },
+    {
+      "name": "benchmark: on the Route A and B queries adaptive routing beats always-single-step; always-single-step cannot answer Route C at all",
+      "passed": true,
+      "detail": "10,000 vs 16,800"
+    },
+    {
+      "name": "benchmark: adaptive TTFT is below always-multi-hop",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "threshold sweep: the default pair is within 0.1 of the best pair",
+      "passed": true,
+      "detail": "best 1.000 at (0.2, 0.55)"
+    },
+    {
+      "name": "Part 2 CRAG evaluates each routed sub-query and returns a verdict per hop",
+      "passed": true,
+      "detail": "{'query': 'Compare the pre-collapse progenitor Sanduleak -69 202 with "
+    },
+    {
+      "name": "Part 4 sentinel: the router's distinct hops pass the loop guard",
+      "passed": true,
+      "detail": "LOOP_NOMINAL; LOOP_NOMINAL"
+    },
+    {
+      "name": "Part 4 sentinel: a repeated hop and a hop past the ceiling are terminated",
+      "passed": true,
+      "detail": "SEMANTIC_QUERY_CYCLE_DETECTED (Jaccard=1.00 >= 0.85 vs hop 0) / HARD_HOP_CEILING_REACHED (hop=3 >= max_hops=3)"
+    },
+    {
+      "name": "Part 3 indexer uses the same device dispatch",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

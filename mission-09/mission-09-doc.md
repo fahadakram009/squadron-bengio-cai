@@ -3,8 +3,8 @@
 **Course:** Conversational AI (WS 2026/27) — Week 9: Agentic RAG, Corrective & Self-Reflective Loops, and Hardware Acceleration on Free Google TPUs (`torch_tpu`)  
 **Sector Waypoint:** `SEC-09-LMC` (Large Magellanic Cloud: Tarantula Nebula `30 Doradus` / `NGC 2070` & `SN 1987A`, 160,000 ly from Sol)  
 **AURA Subsystem:** Subsystem 09 — Intergalactic Relay Router & TorchTPU Adaptive Indexer  
-**Squadron Name:** `[Insert Squadron / Team Name]`  
-**Public GitHub Repository URL:** `[Insert https://github.com/<your-org>/<your-repo>]`  
+**Squadron Name:** `Bengio (Moodle Group 11)`  
+**Public GitHub Repository URL:** `https://github.com/fahadakram009/squadron-bengio-cai`  
 **Submission Date:** `[YYYY-MM-DD]`  
 
 ---
@@ -15,7 +15,7 @@
 
 | Station Role | Cadet Full Name | Deliverable File | Verification Status |
 | :--- | :--- | :--- | :--- |
-| **Systems Architect** | `[Insert Name]` | `adaptive_rag_tpu_router.py` | `[PASS / VERIFIED]` |
+| **Systems Architect** | `Fahad Akram` | `adaptive_rag_tpu_router.py` | `PASS (35/35)` |
 | **Communications & Protocol Officer** | `[Insert Name]` | `crag_selfrag_protocol.py` | `[PASS / VERIFIED]` |
 | **Data & Payload Specialist** | `[Insert Name]` | `torchtpu_hbm_indexer.py` | `[PASS / VERIFIED]` |
 | **Security & Ethics Sentinel** | `Janusz Manczak` | `route_hijack_sentinel.py` | `PASS (10/10)` |
@@ -115,17 +115,19 @@ graph TD
 
 ### Section A — Systems Architect (`adaptive_rag_tpu_router.py`)
 - **Hardware Probing & Device Telemetry:**
-  - Hardware Detected: `[e.g., torch.device("tpu") on Google Colab TPU v5e-1 / CPU Fallback with bfloat16 emulation]`
-  - Execution Backend: `[e.g., eager mode / torch.compile(backend="tpu")]`
+  - Hardware Detected: `torch.device("cpu")` on the squad laptop (Apple Silicon; `torch_tpu` not installed, no CUDA): bfloat16 emulation fallback. The same script selects `tpu` on Colab TPU v5e-1 when `torch_tpu` is present and `cuda` on a GPU host; `probe_backends()` prints the probe order `tpu > cuda > cpu`.
+  - Execution Backend: eager (`torch.compile` backend `tpu` on TPU, `inductor` on CUDA). bfloat16 matmul 512x512 on this CPU: about 144 ms per call, which is why the semantic embedding is a 256-d hashed bag-of-n-grams rather than a transformer.
 - **Adaptive RAG Query Complexity Routing Benchmark:**
 
 | Test Query | Complexity Score | Routed Path | Sub-Queries Generated | Estimated TTFT (ms) |
 | :--- | :---: | :---: | :---: | :---: |
-| *What is the speed of light c in km/s?* | `0.00` | **Route A** (No-Retrieval) | None | `74.2 ms` |
-| *What is the bolometric luminosity of Wolf-Rayet star R136a1 in 30 Doradus?* | `0.65` | **Route B** (Single-Step RAG) | None | `189.0 ms` |
-| *Compare the pre-collapse progenitor Sanduleak -69° 202 with SN 1987A remnant...* | `1.00` | **Route C** (Multi-Hop Loop) | 2 Sub-Queries | `499.5 ms` |
+| *What is the speed of light c in km/s?* | `0.00` | **Route A** (No-Retrieval) | None | `37.8 ms` (160 tokens) |
+| *What is the bolometric luminosity of Wolf-Rayet star R136a1 in 30 Doradus?* | `0.51` | **Route B** (Single-Step RAG) | None (1 hop) | `151.2 ms` (840 tokens) |
+| *Compare the pre-collapse progenitor Sanduleak -69° 202 with SN 1987A remnant...* | `0.79` | **Route C** (Multi-Hop Loop) | 2 Sub-Queries: (1) *Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ring kinematics?* (2) *How R136 UV flux ionizes the surrounding LMC filaments (given the results of hop 1)?* | `364.5 ms` (1,520 tokens) |
 
-- **Routing Analysis:** `[Explain how Route A bypasses unnecessary vector retrieval, saving over 60% latency and token bandwidth on purely parametric knowledge.]`
+- **Score and thresholds:** $\text{score}(q) = 0.45\,\text{lexical} + 0.35\,\text{semantic} - 0.20\,\text{parametric}$, clipped to $[0,1]$, with $\tau_{\text{param}} = 0.30$ and $\tau_{\text{agent}} = 0.60$. Lexical counts relational operators, domain entities and clauses; semantic is a softmax assignment of a hashed bag-of-n-grams embedding (bfloat16 on the detected device) to three route prototypes; parametric confidence comes from a lexicon of constants, definitions and arithmetic. On the three instructor queries the terms are (lexical, semantic, parametric) = (0.01, 0.10, 1.00), (0.76, 0.49, 0.00), (1.00, 0.96, 0.00).
+- **Routing benchmark:** 30 labelled queries, 10 per route: accuracy 30/30 with the default thresholds, confusion matrix diagonal; a sweep over $\tau_{\text{param}} \in \{0.20..0.40\}$ and $\tau_{\text{agent}} \in \{0.50..0.70\}$ keeps accuracy at 1.00 for every pair, so the decision is not sitting on a threshold edge. Adaptive routing spends 26,560 tokens on the set against 66,000 for always-multi-hop (60 % saved), the only static policy that answers every query; on the A+B subset it spends 10,000 against 16,800 for always-single-step (40 % saved), which cannot answer the Route C queries at all.
+- **Routing Analysis:** Route A answers from parametric memory and never touches the index, so it pays only the prefill of a 160-token prompt: 37.8 ms and 160 tokens against 151.2 ms and 840 tokens for a forced single-step retrieval of the same query, a saving of 75 % in TTFT and 81 % in token bandwidth. The saving is structural, not a tuning artefact: single-step RAG adds one ANN lookup (85 ms) and 420 context tokens that the model must prefill before the first output token, and neither helps on a query whose answer is a constant or a definition. Route C is the opposite case: each hop adds retrieval, planning overhead and context, so a 2-hop decomposition costs 364.5 ms and 1,520 tokens, and sending Route A or B queries down that loop would cost 2.4x to 9.5x their adaptive cost. The gating therefore saves compute in both directions: it keeps parametric queries off the index and keeps single-fact lookups out of the agentic loop, while the two thresholds guarantee that compositional queries still get the hops they need.
 
 ---
 

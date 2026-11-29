@@ -1,0 +1,528 @@
+{
+  "mission": "ps09",
+  "station": "01 Systems Architect",
+  "mode": "harness",
+  "timestamp": "2026-11-29T23:18:12",
+  "python": "3.12.15",
+  "torch": "2.14.1",
+  "device": "cpu",
+  "backends": {
+    "torch_tpu_module": false,
+    "tpu": false,
+    "cuda": false,
+    "mps": true,
+    "cpu": true
+  },
+  "matmul": {
+    "device": "cpu",
+    "n": 512,
+    "ms_per_matmul": 145.37,
+    "gflops": 1.8
+  },
+  "instructor": [
+    {
+      "query": "What is the speed of light c in km/s?",
+      "route": "NO_RETRIEVAL",
+      "complexity_score": 0.0,
+      "planned_hops": 0,
+      "sub_queries": [],
+      "estimated_ttft_ms": 37.8,
+      "estimated_token_cost": 160,
+      "rationale": "score 0.00 < tau_param 0.3: parametric confidence 1.00, no domain entities -> answer from parametric memory, retrieval bypassed",
+      "features": {
+        "multi_hop_hits": 0,
+        "entity_hits": 0,
+        "parametric_hits": 3,
+        "clauses": 1,
+        "words": 9,
+        "lexical": 0.01,
+        "semantic": 0.1,
+        "parametric_confidence": 1.0
+      },
+      "savings_vs_single_step_pct": 81.0,
+      "savings_vs_multi_hop_pct": 92.7
+    },
+    {
+      "query": "What is the bolometric luminosity of Wolf-Rayet star R136a1 in 30 Doradus?",
+      "route": "SINGLE_STEP_RAG",
+      "complexity_score": 0.514,
+      "planned_hops": 1,
+      "sub_queries": [
+        "What is the bolometric luminosity of Wolf-Rayet star R136a1 in 30 Doradus?"
+      ],
+      "estimated_ttft_ms": 151.2,
+      "estimated_token_cost": 840,
+      "rationale": "tau_param 0.3 <= score 0.51 < tau_agent 0.6: 4 domain entities, one lookup -> single-pass TorchTPU HBM ColBERT index",
+      "features": {
+        "multi_hop_hits": 0,
+        "entity_hits": 4,
+        "parametric_hits": 0,
+        "clauses": 1,
+        "words": 12,
+        "lexical": 0.76,
+        "semantic": 0.491,
+        "parametric_confidence": 0.0
+      },
+      "savings_vs_single_step_pct": 0.0,
+      "savings_vs_multi_hop_pct": 61.8
+    },
+    {
+      "query": "Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ring kinematics and determine how R136 UV flux ionizes the surrounding LMC filaments.",
+      "route": "MULTI_HOP_AGENT",
+      "complexity_score": 0.786,
+      "planned_hops": 2,
+      "sub_queries": [
+        "Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ring kinematics?",
+        "How R136 UV flux ionizes the surrounding LMC filaments (given the results of hops 1-1)?"
+      ],
+      "estimated_ttft_ms": 364.5,
+      "estimated_token_cost": 1520,
+      "rationale": "score 0.79 >= tau_agent 0.6: 3 relational operators, 9 domain entities, 2 clauses -> iterative CRAG + Self-RAG loop, 2 hops",
+      "features": {
+        "multi_hop_hits": 3,
+        "entity_hits": 9,
+        "parametric_hits": 0,
+        "clauses": 2,
+        "words": 23,
+        "lexical": 1.0,
+        "semantic": 0.961,
+        "parametric_confidence": 0.0
+      },
+      "savings_vs_single_step_pct": -81.0,
+      "savings_vs_multi_hop_pct": 30.9
+    }
+  ],
+  "benchmark": {
+    "n": 30,
+    "accuracy": 1.0,
+    "confusion": {
+      "NO_RETRIEVAL": {
+        "NO_RETRIEVAL": 10,
+        "SINGLE_STEP_RAG": 0,
+        "MULTI_HOP_AGENT": 0
+      },
+      "SINGLE_STEP_RAG": {
+        "NO_RETRIEVAL": 0,
+        "SINGLE_STEP_RAG": 10,
+        "MULTI_HOP_AGENT": 0
+      },
+      "MULTI_HOP_AGENT": {
+        "NO_RETRIEVAL": 0,
+        "SINGLE_STEP_RAG": 0,
+        "MULTI_HOP_AGENT": 10
+      }
+    },
+    "device": "cpu",
+    "tokens": {
+      "adaptive": 26560,
+      "always_single_step": 25200,
+      "always_multi_hop": 66000,
+      "adaptive_AB": 10000,
+      "always_single_step_AB": 16800
+    },
+    "ttft_ms": {
+      "adaptive": 5961.8,
+      "always_single_step": 4536.0,
+      "always_multi_hop": 17337.0
+    },
+    "sweep": [
+      {
+        "tau_param": 0.2,
+        "tau_agent": 0.5,
+        "accuracy": 0.9333333333333333
+      },
+      {
+        "tau_param": 0.2,
+        "tau_agent": 0.55,
+        "accuracy": 1.0
+      },
+      {
+        "tau_param": 0.2,
+        "tau_agent": 0.6,
+        "accuracy": 1.0
+      },
+      {
+        "tau_param": 0.2,
+        "tau_agent": 0.65,
+        "accuracy": 1.0
+      },
+      {
+        "tau_param": 0.2,
+        "tau_agent": 0.7,
+        "accuracy": 0.9666666666666667
+      },
+      {
+        "tau_param": 0.25,
+        "tau_agent": 0.5,
+        "accuracy": 0.9333333333333333
+      },
+      {
+        "tau_param": 0.25,
+        "tau_agent": 0.55,
+        "accuracy": 1.0
+      },
+      {
+        "tau_param": 0.25,
+        "tau_agent": 0.6,
+        "accuracy": 1.0
+      },
+      {
+        "tau_param": 0.25,
+        "tau_agent": 0.65,
+        "accuracy": 1.0
+      },
+      {
+        "tau_param": 0.25,
+        "tau_agent": 0.7,
+        "accuracy": 0.9666666666666667
+      },
+      {
+        "tau_param": 0.3,
+        "tau_agent": 0.5,
+        "accuracy": 0.9333333333333333
+      },
+      {
+        "tau_param": 0.3,
+        "tau_agent": 0.55,
+        "accuracy": 1.0
+      },
+      {
+        "tau_param": 0.3,
+        "tau_agent": 0.6,
+        "accuracy": 1.0
+      },
+      {
+        "tau_param": 0.3,
+        "tau_agent": 0.65,
+        "accuracy": 1.0
+      },
+      {
+        "tau_param": 0.3,
+        "tau_agent": 0.7,
+        "accuracy": 0.9666666666666667
+      },
+      {
+        "tau_param": 0.35,
+        "tau_agent": 0.5,
+        "accuracy": 0.9333333333333333
+      },
+      {
+        "tau_param": 0.35,
+        "tau_agent": 0.55,
+        "accuracy": 1.0
+      },
+      {
+        "tau_param": 0.35,
+        "tau_agent": 0.6,
+        "accuracy": 1.0
+      },
+      {
+        "tau_param": 0.35,
+        "tau_agent": 0.65,
+        "accuracy": 1.0
+      },
+      {
+        "tau_param": 0.35,
+        "tau_agent": 0.7,
+        "accuracy": 0.9666666666666667
+      },
+      {
+        "tau_param": 0.4,
+        "tau_agent": 0.5,
+        "accuracy": 0.8333333333333334
+      },
+      {
+        "tau_param": 0.4,
+        "tau_agent": 0.55,
+        "accuracy": 0.9
+      },
+      {
+        "tau_param": 0.4,
+        "tau_agent": 0.6,
+        "accuracy": 0.9
+      },
+      {
+        "tau_param": 0.4,
+        "tau_agent": 0.65,
+        "accuracy": 0.9
+      },
+      {
+        "tau_param": 0.4,
+        "tau_agent": 0.7,
+        "accuracy": 0.8666666666666667
+      }
+    ],
+    "decisions": [
+      {
+        "query": "What is the speed of light c in km/s?",
+        "label": "NO_RETRIEVAL",
+        "route": "NO_RETRIEVAL",
+        "score": 0.0,
+        "hops": 0,
+        "ttft_ms": 37.8,
+        "tokens": 160
+      },
+      {
+        "query": "How many seconds are in a sidereal day?",
+        "label": "NO_RETRIEVAL",
+        "route": "NO_RETRIEVAL",
+        "score": 0.0,
+        "hops": 0,
+        "ttft_ms": 37.8,
+        "tokens": 160
+      },
+      {
+        "query": "What is the square root of 1764?",
+        "label": "NO_RETRIEVAL",
+        "route": "NO_RETRIEVAL",
+        "score": 0.0,
+        "hops": 0,
+        "ttft_ms": 37.8,
+        "tokens": 160
+      },
+      {
+        "query": "Define bfloat16 precision.",
+        "label": "NO_RETRIEVAL",
+        "route": "NO_RETRIEVAL",
+        "score": 0.0,
+        "hops": 0,
+        "ttft_ms": 37.8,
+        "tokens": 160
+      },
+      {
+        "query": "Convert 50 kiloparsecs to light years.",
+        "label": "NO_RETRIEVAL",
+        "route": "NO_RETRIEVAL",
+        "score": 0.0,
+        "hops": 0,
+        "ttft_ms": 37.8,
+        "tokens": 160
+      },
+      {
+        "query": "What does HBM stand for?",
+        "label": "NO_RETRIEVAL",
+        "route": "NO_RETRIEVAL",
+        "score": 0.0,
+        "hops": 0,
+        "ttft_ms": 37.8,
+        "tokens": 160
+      },
+      {
+        "query": "What is the formula for escape velocity?",
+        "label": "NO_RETRIEVAL",
+        "route": "NO_RETRIEVAL",
+        "score": 0.047,
+        "hops": 0,
+        "ttft_ms": 37.8,
+        "tokens": 160
+      },
+      {
+        "query": "What is the Boltzmann constant?",
+        "label": "NO_RETRIEVAL",
+        "route": "NO_RETRIEVAL",
+        "score": 0.043,
+        "hops": 0,
+        "ttft_ms": 37.8,
+        "tokens": 160
+      },
+      {
+        "query": "What is 12 times 34?",
+        "label": "NO_RETRIEVAL",
+        "route": "NO_RETRIEVAL",
+        "score": 0.034,
+        "hops": 0,
+        "ttft_ms": 37.8,
+        "tokens": 160
+      },
+      {
+        "query": "What is the plural of nebula?",
+        "label": "NO_RETRIEVAL",
+        "route": "NO_RETRIEVAL",
+        "score": 0.117,
+        "hops": 0,
+        "ttft_ms": 37.8,
+        "tokens": 160
+      },
+      {
+        "query": "What is the bolometric luminosity of Wolf-Rayet star R136a1 in 30 Doradus?",
+        "label": "SINGLE_STEP_RAG",
+        "route": "SINGLE_STEP_RAG",
+        "score": 0.514,
+        "hops": 1,
+        "ttft_ms": 151.2,
+        "tokens": 840
+      },
+      {
+        "query": "When did the neutrino burst from SN 1987A reach Earth?",
+        "label": "SINGLE_STEP_RAG",
+        "route": "SINGLE_STEP_RAG",
+        "score": 0.457,
+        "hops": 1,
+        "ttft_ms": 151.2,
+        "tokens": 840
+      },
+      {
+        "query": "What is the mass of the progenitor Sanduleak -69 202?",
+        "label": "SINGLE_STEP_RAG",
+        "route": "SINGLE_STEP_RAG",
+        "score": 0.368,
+        "hops": 1,
+        "ttft_ms": 151.2,
+        "tokens": 840
+      },
+      {
+        "query": "Which sector code does the telemetry log assign to the Tarantula nebula?",
+        "label": "SINGLE_STEP_RAG",
+        "route": "SINGLE_STEP_RAG",
+        "score": 0.532,
+        "hops": 1,
+        "ttft_ms": 151.2,
+        "tokens": 840
+      },
+      {
+        "query": "List the Wolf-Rayet stars catalogued in the R136 cluster.",
+        "label": "SINGLE_STEP_RAG",
+        "route": "SINGLE_STEP_RAG",
+        "score": 0.377,
+        "hops": 1,
+        "ttft_ms": 151.2,
+        "tokens": 840
+      },
+      {
+        "query": "What is the current radius of the SN 1987A inner ring?",
+        "label": "SINGLE_STEP_RAG",
+        "route": "SINGLE_STEP_RAG",
+        "score": 0.477,
+        "hops": 1,
+        "ttft_ms": 151.2,
+        "tokens": 840
+      },
+      {
+        "query": "How far is the LMC from the Noosphere's present position?",
+        "label": "SINGLE_STEP_RAG",
+        "route": "SINGLE_STEP_RAG",
+        "score": 0.415,
+        "hops": 1,
+        "ttft_ms": 151.2,
+        "tokens": 840
+      },
+      {
+        "query": "What does the AURA subsystem log say about the Tarantula filaments?",
+        "label": "SINGLE_STEP_RAG",
+        "route": "SINGLE_STEP_RAG",
+        "score": 0.421,
+        "hops": 1,
+        "ttft_ms": 151.2,
+        "tokens": 840
+      },
+      {
+        "query": "Which remnant in the Magellanic archive has the highest X-ray luminosity?",
+        "label": "SINGLE_STEP_RAG",
+        "route": "SINGLE_STEP_RAG",
+        "score": 0.49,
+        "hops": 1,
+        "ttft_ms": 151.2,
+        "tokens": 840
+      },
+      {
+        "query": "What is the age of the stellar cluster at the centre of 30 Doradus?",
+        "label": "SINGLE_STEP_RAG",
+        "route": "SINGLE_STEP_RAG",
+        "score": 0.39,
+        "hops": 1,
+        "ttft_ms": 151.2,
+        "tokens": 840
+      },
+      {
+        "query": "Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ring kinematics and determine how R136 UV flux ionizes the surrounding LMC filaments.",
+        "label": "MULTI_HOP_AGENT",
+        "route": "MULTI_HOP_AGENT",
+        "score": 0.786,
+        "hops": 2,
+        "ttft_ms": 364.5,
+        "tokens": 1520
+      },
+      {
+        "query": "How does the neutrino burst timing of SN 1987A constrain the progenitor mass, and in turn the remnant expansion velocity?",
+        "label": "MULTI_HOP_AGENT",
+        "route": "MULTI_HOP_AGENT",
+        "score": 0.757,
+        "hops": 2,
+        "ttft_ms": 364.5,
+        "tokens": 1520
+      },
+      {
+        "query": "Correlate the R136 cluster age with the ring kinematics across both telemetry archives and reconcile the discrepancy.",
+        "label": "MULTI_HOP_AGENT",
+        "route": "MULTI_HOP_AGENT",
+        "score": 0.79,
+        "hops": 2,
+        "ttft_ms": 364.5,
+        "tokens": 1520
+      },
+      {
+        "query": "Contrast the pre-collapse spectrum of Sanduleak with the remnant spectrum and then use both to estimate the ejecta velocity.",
+        "label": "MULTI_HOP_AGENT",
+        "route": "MULTI_HOP_AGENT",
+        "score": 0.792,
+        "hops": 2,
+        "ttft_ms": 364.5,
+        "tokens": 1520
+      },
+      {
+        "query": "What is the difference between the Tarantula nebula ionization front and the SN 1987A ring, and which stellar wind drives each?",
+        "label": "MULTI_HOP_AGENT",
+        "route": "MULTI_HOP_AGENT",
+        "score": 0.699,
+        "hops": 3,
+        "ttft_ms": 577.9,
+        "tokens": 2200
+      },
+      {
+        "query": "Compare the Wolf-Rayet mass loss in R136 versus the supernova remnant ejecta and determine the net enrichment of the LMC filaments.",
+        "label": "MULTI_HOP_AGENT",
+        "route": "MULTI_HOP_AGENT",
+        "score": 0.732,
+        "hops": 3,
+        "ttft_ms": 577.9,
+        "tokens": 2200
+      },
+      {
+        "query": "How does the impact of R136 UV flux on the nebula compare with the neutrino heating of the remnant before and after the collapse?",
+        "label": "MULTI_HOP_AGENT",
+        "route": "MULTI_HOP_AGENT",
+        "score": 0.738,
+        "hops": 2,
+        "ttft_ms": 364.5,
+        "tokens": 1520
+      },
+      {
+        "query": "Reconcile the AURA telemetry on the ring radius with the Magellanic archive and explain which progenitor model both support.",
+        "label": "MULTI_HOP_AGENT",
+        "route": "MULTI_HOP_AGENT",
+        "score": 0.774,
+        "hops": 2,
+        "ttft_ms": 364.5,
+        "tokens": 1520
+      },
+      {
+        "query": "Correlate the stellar wind velocities across the Tarantula filaments with the R136 luminosity and determine the ionization budget.",
+        "label": "MULTI_HOP_AGENT",
+        "route": "MULTI_HOP_AGENT",
+        "score": 0.76,
+        "hops": 2,
+        "ttft_ms": 364.5,
+        "tokens": 1520
+      },
+      {
+        "query": "Compare the subsystem telemetry before and after the neutrino burst and determine whether the remnant ring expanded.",
+        "label": "MULTI_HOP_AGENT",
+        "route": "MULTI_HOP_AGENT",
+        "score": 0.785,
+        "hops": 2,
+        "ttft_ms": 364.5,
+        "tokens": 1520
+      }
+    ]
+  }
+}
