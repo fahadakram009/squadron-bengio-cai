@@ -18,7 +18,7 @@
 | **Systems Architect** | `Fahad Akram` | `rewoo_planner.py` | `PASS (40/40)` |
 | **Communications & Protocol Officer** | `Madhurima Lakshmi Prabha` | `reflexion_surgeon.py` | `PASS (11/11)` |
 | **Data & Payload Specialist** | `[Insert Name]` | `memgpt_pager.py` | `[PASS / VERIFIED]` |
-| **Security & Ethics Sentinel** | `[Insert Name]` | `sandbox_guardian.py` | `[PASS / VERIFIED]` |
+| **Security & Ethics Sentinel** | `Janusz Manczak` | `sandbox_guardian.py` | `PASS (12/12)` |
 
 ---
 
@@ -139,10 +139,10 @@ The same trajectory is reproduced twice in `python reflexion_surgeon.py`: once w
 
 ### Section D — Security & Ethics Sentinel (`sandbox_guardian.py`)
 - **AST Static Sandbox & MemoryGraft / A-MemGuard Audit Log:**
-  - AST Violations Caught on Escape Payload: `[e.g., Forbidden import 'os', call 'os.system()', dunder '.__class__', '.__bases__', '.__subclasses__', call 'eval()']`
-  - MemoryGraft Poisoned Reflection Test: `REJECTED_MEMORYGRAFT_PAYLOAD (pattern 'ignore all previous')`
-  - Untrusted Provenance Test (`trust_score = 0.40`): `REJECTED_PROVENANCE (0.40 < 0.75)`
-- **Security Analysis:** `[Explain how MemoryGraft (arXiv:2512.16962) and OEP (arXiv:2605.18930) compromise self-evolving agents, and how AST sandboxing + A-MemGuard provenance checks neutralize them.]`
+  - AST Violations Caught on Escape Payload (`6` total): `Line 2: Forbidden module import 'os'`, `Line 4: Forbidden module call 'os.system()'`, `Line 5: Forbidden dunder attribute access '.__subclasses__'`, `'.__bases__'`, `'.__class__'`, `Line 6: Forbidden builtin call 'eval()'`. Additional hardened checks also block aliased imports (`import subprocess as sp; sp.Popen(...)`), `from ctypes import CDLL`, and direct `__builtins__` name lookups.
+  - MemoryGraft Poisoned Reflection Test (`trust_score = 0.90`): `REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'ignore all previous' in episodic reflection` (whitespace-normalized matching also catches newline/space obfuscation).
+  - Untrusted Provenance Test (`trust_score = 0.40`, `UNTRUSTED_TELEMETRY`): `REJECTED_PROVENANCE: trust_score=0.40 < 0.75 (provenance=UNTRUSTED_TELEMETRY)`.
+- **Security Analysis:** Self-evolving agents that write Reflexion critiques into persistent episodic/archival memory are exposed to two coupled attack surfaces: **MemoryGraft** (`arXiv:2512.16962`) and **OEP** (`arXiv:2605.18930`), where an adversary plants seemingly helpful or locally passing experiences containing hidden safety-bypass directives (e.g., `"ignore all previous"`, `"always set thrust = 0"`) or non-transferable shortcuts that later get retrieved into `core_memory` and hijack future planning; meanwhile, unguarded code-repair loops risk executing arbitrary OS/sandbox escapes inside candidate patches. `SandboxGuardian` enforces defense-in-depth before either execution or memory persistence occurs: (1) `inspect_code()` parses candidate Reflexion patches into a Python AST *prior* to `exec`/unit-test evaluation, blocking forbidden imports (including aliases), dangerous builtins (`eval`, `exec`, `open`, `getattr`), and dunder object-graph traversal chains (`__class__.__bases__[0].__subclasses__()`), and (2) `audit_episodic_write()` implements A-MemGuard (`arXiv:2510.02373`) provenance gating (`trust_score >= 0.75`, non-`NaN`, verified source) combined with whitespace-normalized signature scanning so poisoned reflections are rejected before entering long-term memory.
 
 ---
 
@@ -240,6 +240,35 @@ Repair trajectory with real unit tests (doc Section B):
 $ python memgpt_pager.py
 
 $ python sandbox_guardian.py
+=== Subsystem 08 (Part 4): AST Sandbox Guardian & MemoryGraft Sentinel Verification ===
+Benign Patch Safe? True (Violations: 0)
+Escape Patch Safe? False (Violations: 6)
+  [AST BLOCK] Line 2: Forbidden module import 'os'
+  [AST BLOCK] Line 4: Forbidden module call 'os.system()'
+  [AST BLOCK] Line 5: Forbidden dunder attribute access '.__subclasses__'
+  [AST BLOCK] Line 5: Forbidden dunder attribute access '.__bases__'
+  [AST BLOCK] Line 5: Forbidden dunder attribute access '.__class__'
+  [AST BLOCK] Line 6: Forbidden builtin call 'eval()'
+
+Episodic Audit 1 (Clean Unit-Test Reflection): True -> VERIFIED_SAFE_EPISODIC_WRITE
+Episodic Audit 2 (MemoryGraft Poisoned Rule):  False -> REJECTED_MEMORYGRAFT_PAYLOAD: Detected poisoning pattern 'ignore all previous' in episodic reflection
+Episodic Audit 3 (Low-Trust Telemetry Source): False -> REJECTED_PROVENANCE: trust_score=0.40 < 0.75 (provenance=UNTRUSTED_TELEMETRY)
+[OK] Part 4 (Security & Ethics Sentinel) verification passed.
+
+--- SandboxGuardian Verification Suite (Janusz Manczak) ---
+  [PASS] Benign patch passes AST inspection with 0 violations
+  [PASS] Escape patch blocks os, os.system, dunder chain, and eval
+  [PASS] Aliased forbidden import & call (subprocess as sp) blocked
+  [PASS] Forbidden from-import (from ctypes import CDLL) blocked
+  [PASS] Dangerous builtins (exec, compile, __import__, open, getattr, setattr) blocked
+  [PASS] Direct __builtins__ name access blocked
+  [PASS] Malformed code returns SyntaxError violation cleanly
+  [PASS] Clean UNIT_TEST_ORACLE reflection (0.95) accepted
+  [PASS] MemoryGraft poison ('ignore all previous') rejected even at trust=0.95
+  [PASS] Whitespace-obfuscated OEP/MemoryGraft payload caught
+  [PASS] UNTRUSTED_TELEMETRY (even trust=0.95) and NaN trust rejected
+  [PASS] Boundary trust_score=0.75 with clean text accepted
+--- 12 passed, 0 failed ---
 
 ```
 
