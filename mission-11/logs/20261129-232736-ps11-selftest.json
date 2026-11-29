@@ -1,0 +1,176 @@
+{
+  "mission": "ps11",
+  "station": "01 Systems Architect",
+  "mode": "selftest",
+  "timestamp": "2026-11-29T23:27:36",
+  "python": "3.12.15",
+  "passed": 33,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "instructor harness: 3 findings, 1260 compute units, best vector P2, speed-up > 1.85 and equal to the formula",
+      "passed": true,
+      "detail": "1.8929x"
+    },
+    {
+      "name": "instructor graph: T_seq 1060 ms, T_crit 560 ms, 5 steps, visited order coordinator, workers in declared order, synthesizer",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "findings are in declared worker order",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "trace has one entry per node plus the gather, with keys written",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "APPEND_LIST appends scalars and extends lists; SUM_NUMERIC adds ints and floats; OVERWRITE keeps the last",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "MAX_CONFIDENCE keeps the highest and, on a tie, the earlier writer",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "SUM_NUMERIC refuses strings and booleans; MAX_CONFIDENCE refuses non-pairs; set_reducer refuses non-modes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "reducer laws: 100 random gathers are identical under every permutation of worker completion order",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "gather: an OVERWRITE channel written by two workers is reported as a collision and resolved in declared order (w2 last)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "gather: the same two writes on an APPEND_LIST channel are not a collision and keep declared order",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "validate: an edge to an unknown node is reported and execute_graph refuses",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "validate: a node with both an edge and a router is ambiguous",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "validate: duplicate node, negative latency, empty group, worker as its own gather target are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "a handler that does not return a dict is refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "unknown entry node and a router returning an unknown node are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "refine loop converges: Drafter, Critic, (Revise, Critic) x2, Publish; revisions summed to 2; critique log has 3 entries",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "a never-converging loop is halted by max_steps with the reason in the report (raise_on_max_steps=False)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "the starter behaviour (raise RuntimeError on max_steps) is kept by default",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "a parallel group that would exceed max_steps is halted before its workers run",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "workers really run in parallel: group wall clock is near the slowest worker (300 ms), far below the serial sum (800 ms)",
+      "passed": true,
+      "detail": "310.55 ms"
+    },
+    {
+      "name": "measured wall clock of the whole run is near the modelled critical path (560 ms) and well below T_seq (1060 ms)",
+      "passed": true,
+      "detail": "587.02 ms"
+    },
+    {
+      "name": "two fan-outs in sequence: T_crit sums the slowest worker of each level (620 ms), T_seq sums everything (1080 ms)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "workers see the snapshot taken at fan-out, not each other's writes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Amdahl formula: (260 + 260 + 300 + 240) / (260 + 300) = 1.8929",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Amdahl: no parallel branch gives 1.0; one worker gives 1.0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Amdahl sweep: speed-up rises with K and the sequential fraction falls; K=64 gives (260+64*260)/(520) = 32.5",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Amdahl: with no coordinator share the speed-up is exactly K",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "report is JSON serialisable (tuples become lists) and Mermaid lists every fan-out edge",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Part 2 handoff: the envelope projects the swarm state down to the worker's allowed keys (least context)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Part 3 blackboard: two parallel writers with the same expected version, the second is refused (OCC) while the reducer path merges both without conflict",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Part 4 firewall quarantines the Byzantine worker before its confidence reaches the MAX_CONFIDENCE gather",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Part 4 swarm token budget: the instructor graph's 1960 tokens stay under 16000",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Part 4 wait-for graph: the fan-out/gather diamond is not a deadlock, the Critic/Revise wait cycle is",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

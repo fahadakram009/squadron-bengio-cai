@@ -1,0 +1,184 @@
+{
+  "mission": "ps11",
+  "station": "01 Systems Architect",
+  "mode": "harness",
+  "timestamp": "2026-11-29T23:27:36",
+  "python": "3.12.15",
+  "instructor": {
+    "visited_order": [
+      "Coordinator",
+      "Astrogation_P1",
+      "Astrogation_P2",
+      "TidalShear_Scanner",
+      "TrajectorySynthesizer"
+    ],
+    "step_count": 5,
+    "total_tokens": 1960,
+    "sequential_latency_ms": 1060.0,
+    "critical_path_latency_ms": 560.0,
+    "amdahl_speedup": 1.8929,
+    "final_state": {
+      "mission_brief": "SEC-11-M31 Double Nucleus Transit",
+      "orbital_findings": [
+        "P1 eccentric apoapsis clearance verified",
+        "P2 periapsis disk crossing stable",
+        "M31* relativistic tidal shear within hull tolerance"
+      ],
+      "compute_units": 1260,
+      "best_vector": [
+        0.93,
+        "VEC-P2-INCLINED-38DEG"
+      ],
+      "approved_route": "VEC-P2-INCLINED-38DEG",
+      "finding_count": 3
+    },
+    "measured_wall_ms": 0.34,
+    "collisions": [],
+    "trace": [
+      {
+        "step": 1,
+        "node": "Coordinator",
+        "kind": "sequential",
+        "latency_ms": 120.0,
+        "measured_ms": 0.0,
+        "keys_written": [
+          "mission_brief"
+        ],
+        "state_keys": 1
+      },
+      {
+        "step": 4,
+        "node": "Astrogation_P1",
+        "kind": "parallel_worker",
+        "group_source": "Coordinator",
+        "latency_ms": 260.0,
+        "measured_ms": 0.0,
+        "keys_written": [
+          "best_vector",
+          "compute_units",
+          "orbital_findings"
+        ]
+      },
+      {
+        "step": 4,
+        "node": "Astrogation_P2",
+        "kind": "parallel_worker",
+        "group_source": "Coordinator",
+        "latency_ms": 300.0,
+        "measured_ms": 0.0,
+        "keys_written": [
+          "best_vector",
+          "compute_units",
+          "orbital_findings"
+        ]
+      },
+      {
+        "step": 4,
+        "node": "TidalShear_Scanner",
+        "kind": "parallel_worker",
+        "group_source": "Coordinator",
+        "latency_ms": 240.0,
+        "measured_ms": 0.0,
+        "keys_written": [
+          "best_vector",
+          "compute_units",
+          "orbital_findings"
+        ]
+      },
+      {
+        "step": 4,
+        "node": "TrajectorySynthesizer",
+        "kind": "gather",
+        "workers": [
+          "Astrogation_P1",
+          "Astrogation_P2",
+          "TidalShear_Scanner"
+        ],
+        "collisions": [],
+        "group_wall_ms": 0.28,
+        "group_max_latency_ms": 300.0
+      },
+      {
+        "step": 5,
+        "node": "TrajectorySynthesizer",
+        "kind": "sequential",
+        "latency_ms": 140.0,
+        "measured_ms": 0.0,
+        "keys_written": [
+          "approved_route",
+          "finding_count"
+        ],
+        "state_keys": 6
+      }
+    ],
+    "halted_by": null
+  },
+  "measured": {
+    "T_seq": 1060.0,
+    "T_crit": 560.0,
+    "wall": 590.87,
+    "speedup": 1.8929
+  },
+  "reducer_laws": {
+    "trials": 200,
+    "order_independent": true,
+    "failures": 0
+  },
+  "collision_demo": [
+    "demo: OVERWRITE channel 'status' written by ['w1', 'w2'] (last declared wins)"
+  ],
+  "refine": {
+    "converging_steps": 7,
+    "cut_steps": 9,
+    "halted_by": "MAX_STEPS_EXCEEDED: Graph exceeded 8 execution transitions."
+  },
+  "two_level": {
+    "T_seq": 1080.0,
+    "T_crit": 620.0,
+    "speedup": 1.7419
+  },
+  "amdahl_sweep": [
+    {
+      "K": 1,
+      "T_seq_ms": 520.0,
+      "T_crit_ms": 520.0,
+      "speedup": 1.0,
+      "sequential_fraction": 0.5
+    },
+    {
+      "K": 2,
+      "T_seq_ms": 780.0,
+      "T_crit_ms": 520.0,
+      "speedup": 1.5,
+      "sequential_fraction": 0.333
+    },
+    {
+      "K": 4,
+      "T_seq_ms": 1300.0,
+      "T_crit_ms": 520.0,
+      "speedup": 2.5,
+      "sequential_fraction": 0.2
+    },
+    {
+      "K": 8,
+      "T_seq_ms": 2340.0,
+      "T_crit_ms": 520.0,
+      "speedup": 4.5,
+      "sequential_fraction": 0.111
+    },
+    {
+      "K": 16,
+      "T_seq_ms": 4420.0,
+      "T_crit_ms": 520.0,
+      "speedup": 8.5,
+      "sequential_fraction": 0.059
+    },
+    {
+      "K": 64,
+      "T_seq_ms": 16900.0,
+      "T_crit_ms": 520.0,
+      "speedup": 32.5,
+      "sequential_fraction": 0.015
+    }
+  ]
+}

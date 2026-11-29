@@ -35,11 +35,49 @@ mission-11/
 
 Before compiling your final documentation and submitting to Moodle, ensure all four station officers have implemented and verified their modules and completed one Live Studio Showcase track:
 
-- [ ] **Part 1 — Systems Architect (`swarm_state_graph_architect.py`):** Implement `SwarmStateGraph` (`OVERWRITE`, `APPEND_LIST`, `SUM_NUMERIC`, and `MAX_CONFIDENCE` reducer channels, sequential/conditional/parallel fan-out execution with `max_steps` protection, and critical-path Agentic Amdahl speedup $S = T_{\text{seq}} / T_{\text{crit}}$).
+- [x] **Part 1 — Systems Architect (`swarm_state_graph_architect.py`)** - Fahad **:** Implement `SwarmStateGraph` (`OVERWRITE`, `APPEND_LIST`, `SUM_NUMERIC`, and `MAX_CONFIDENCE` reducer channels, sequential/conditional/parallel fan-out execution with `max_steps` protection, and critical-path Agentic Amdahl speedup $S = T_{\text{seq}} / T_{\text{crit}}$).
 - [ ] **Part 2 — Communications & Protocol Officer (`handoff_contract_protocol.py`):** Implement `HandoffEnvelope` and `ContextScopingGate` (Least-Context projection onto `allowed_context_keys`, `SUBROUTINE_TOOL` caller return-stack vs. `PEER_TRANSFER` active-agent handoff, `required_output_fields` schema validation, `HOP_LIMIT_EXCEEDED` protection, and context compression ratio $\eta_{\text{comp}}$).
 - [ ] **Part 3 — Data & Payload Specialist (`blackboard_debate_consensus.py`):** Implement `VersionedBlackboard` (role-scoped ACLs and Optimistic Concurrency Control raising `CONCURRENCY_CONFLICT` on stale `expected_version`) and `DebateConsensusAggregator` (exact Condorcet majority probability $P_{\text{maj}}(N, p)$, Log-Odds reliability-weighted quorum $w_i = \ln(p_i/(1-p_i))\cdot c_i$, and correlated echo-chamber detection at $\rho \ge 0.50$).
 - [x] **Part 4 — Security & Ethics Sentinel (`deadlock_byzantine_sentinel.py`)** - Janusz **:** Implement `WaitForGraphMonitor` ($\mathcal{O}(|\mathcal{V}| + |\mathcal{E}_W|)$ 3-Color DFS `WHITE`/`GRAY`/`BLACK` cycle extraction accepting diamond DAGs while catching circular wait cycles), `SupervisorDeadlockArbiter` (deterministic priority tie-breaking), and `ByzantineSwarmFirewall` (robust MAD z-score $> 3.5$ quarantine + swarm token budget circuit breaker).
 - [ ] **Part 5 — All 4 Squadron Officers (Live Studio Showcase + `mission-11-doc.md` $\rightarrow$ `mission-11-doc.pdf`):** Run **Track A** (Google ADK 2.0 `adk web` on `andromeda_crew/`) **OR Track B** (Google Antigravity `run_workflow` / `/teamwork` on `andromeda_branch_swarm.py`), embed your live execution trace screenshot in `mission-11-doc.md`, export to **`mission-11-doc.pdf`**, and upload the PDF to **Moodle**.
+
+---
+
+## Running the swarm state graph (Systems Architect)
+
+```bash
+# from the repo root (same .venv as Missions 1-10; standard library only, nothing to install)
+cd mission-11
+python swarm_state_graph_architect.py                   # instructor harness + measured parallel run + reducer laws + refine loop + Amdahl sweep
+python swarm_state_graph_architect.py --selftest        # 33 checks: reducers, validation, routers, step breaker, real parallelism, Amdahl, Parts 2/3/4
+python swarm_state_graph_architect.py --check-signoffs  # gate: Parts 1-4 ticked above
+```
+
+Each run writes `logs/<timestamp>-ps11-<mode>.json`.
+
+**What `swarm_state_graph_architect.py` implements** (the instructor's interface is kept):
+
+1. **Reducers that are collision-free by construction**: `APPEND_LIST` merges in declared worker order whatever
+   the completion order, `SUM_NUMERIC` refuses non-numbers, `MAX_CONFIDENCE` breaks ties deterministically, and
+   two workers writing one `OVERWRITE` channel in the same gather is a reported collision, not a silent lost
+   update. `check_reducer_laws()` verifies that every permutation of 200 random gathers yields the same state.
+2. **Real parallelism**: a group's workers run in a thread pool with their simulated latency actually slept,
+   so the critical path is measured: the instructor graph runs in 588 ms wall clock against a modelled
+   `T_crit` of 560 ms and `T_seq` of 1060 ms (speed-up 1.89x); the 3-worker group takes 311 ms against the
+   slowest worker's 300 ms.
+3. **Validation and tracing**: unknown nodes, a node with both an edge and a router, a worker as its own gather
+   target and non-dict deltas are refused before execution; every run has a per-node trace, a JSON export
+   and a Mermaid rendering.
+4. **Conditional router loop**: a Drafter / Critic / Revise loop converges in 7 steps, and a never-converging
+   one is cut by `max_steps` (RuntimeError by default, or a report with `halted_by`).
+5. **Chained fan-outs**: two parallel groups in sequence give `T_crit` = 50 + 200 + 40 + 300 + 30 = 620 ms.
+6. **Agentic Amdahl**: the briefing's formula, and a sweep over K workers showing the speed-up bounded by the
+   coordinator's serial fraction.
+
+Integration: Part 2's handoff envelope projects the swarm state down to a worker's allowed keys, Part 3's
+blackboard refuses the second of two parallel writers with the same expected version (OCC) where the reducer
+path merges both, Part 4's Byzantine firewall quarantines an outlier worker before the `MAX_CONFIDENCE`
+gather and its wait-for graph confirms the fan-out/gather diamond is not a deadlock.
 
 ---
 

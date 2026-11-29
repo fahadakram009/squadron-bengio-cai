@@ -3,8 +3,8 @@
 **Course:** Conversational AI (WS 2026/27) — Week 11: Multi-Agent Systems (MAS) & Framework Topologies  
 **Sector Waypoint:** `SEC-11-M31` (Andromeda Galaxy Core — `Messier 31` Double Nucleus `P1` & `P2`, $2.50\text{ Million ly}$ from Sol)  
 **AURA Subsystem:** Subsystem 11 — Andromeda Swarm Fleet Coordination Nexus (`71.0%` $\rightarrow$ `78.1%` Consciousness Integrity)  
-**Squadron Name:** `[Insert Squadron / Team Name]`  
-**Public GitHub Repository URL:** `[Insert https://github.com/<your-org>/<your-repo>]`  
+**Squadron Name:** `Bengio (Moodle Group 11)`  
+**Public GitHub Repository URL:** `https://github.com/fahadakram009/squadron-bengio-cai`  
 **Live Showcase Track Chosen:** `[Track A: Google ADK 2.0 (adk web)  OR  Track B: Google Antigravity (run_workflow / /teamwork)]`  
 **Submission Date:** `[YYYY-MM-DD]`  
 
@@ -16,7 +16,7 @@
 
 | Station Role | Cadet Full Name | Deliverable File | Verification Status |
 | :--- | :--- | :--- | :--- |
-| **Systems Architect** | `[Insert Name]` | `swarm_state_graph_architect.py` | `[PASS / VERIFIED]` |
+| **Systems Architect** | `Fahad Akram` | `swarm_state_graph_architect.py` | `PASS (33/33)` |
 | **Communications & Protocol Officer** | `[Insert Name]` | `handoff_contract_protocol.py` | `[PASS / VERIFIED]` |
 | **Data & Payload Specialist** | `[Insert Name]` | `blackboard_debate_consensus.py` | `[PASS / VERIFIED]` |
 | **Security & Ethics Sentinel** | `Janusz Manczak` | `deadlock_byzantine_sentinel.py` | `PASS (12/12)` |
@@ -95,7 +95,7 @@ graph TD
 ### Section A — Systems Architect (`swarm_state_graph_architect.py`)
 - **State-Graph Topology & Parallel Fan-Out Summary:**
   - Nodes Executed: `Coordinator -> [Astrogation_P1, Astrogation_P2, TidalShear_Scanner] -> TrajectorySynthesizer`
-  - Sequential Baseline Latency ($T_{\text{seq}}$): `[e.g., 1060.0 ms]` | Critical-Path Parallel Latency ($T_{\text{crit}}$): `[e.g., 560.0 ms]` | **Agentic Amdahl Speedup ($S$):** `[e.g., 1.89x]`
+  - Sequential Baseline Latency ($T_{\text{seq}}$): `1060.0 ms` | Critical-Path Parallel Latency ($T_{\text{crit}}$): `560.0 ms` | **Agentic Amdahl Speedup ($S$):** `1.8929x` = (120 + 140 + 260 + 300 + 240) / (120 + 140 + 300) | **Measured wall clock** with the workers' latency actually slept in a thread pool: `588 ms` (the 3-worker group took 311 ms against the slowest worker's 300 ms, the serial sum would be 800 ms)
 - **Reducer Channel Verification Table:**
 
 | State Channel Key | Configured `ReducerMode` | Concurrent Worker Updates | Final Reduced Value | Collision Status |
@@ -103,6 +103,13 @@ graph TD
 | `orbital_findings` | `APPEND_LIST` | `["P1 periapsis clear", "P2 apoapsis stable", "M31* shear nominal"]` | `3-item ordered list` | `NO_LOST_UPDATES` |
 | `total_compute_tokens` | `SUM_NUMERIC` | `420 + 390 + 450` | `1260` | `EXACT_SUM` |
 | `best_clearance_score` | `MAX_CONFIDENCE` | `(0.84, "vec_A"), (0.93, "vec_B"), (0.88, "vec_C")` | `(0.93, "vec_B")` | `MAX_SELECTED` |
+| `mission_brief` (demo) | `OVERWRITE` | `"A"` from worker 1, `"B"` from worker 2 in one gather | `"B"` (last declared) | `COLLISION_REPORTED` |
+
+- **Reducer laws:** 200 random gathers of 2 to 4 workers were merged under every permutation of completion order; `APPEND_LIST` (declared order), `SUM_NUMERIC` and `MAX_CONFIDENCE` (strict comparison, earlier writer kept on a tie) gave an identical state every time. `OVERWRITE` is the one mode where order matters, so the engine merges in declared worker order and lists any channel two workers of the same gather both wrote as a collision in the report instead of losing an update silently. `SUM_NUMERIC` refuses strings and booleans; `MAX_CONFIDENCE` refuses anything but a (confidence, payload) pair.
+- **Routers and the step breaker:** a Drafter / Critic / Revise loop with a conditional router converges in 7 steps (`Drafter -> Critic -> Revise -> Critic -> Revise -> Critic -> Publish`, revisions summed to 2); a loop that never converges is cut by `max_steps` = 8 after 8 visited nodes, either as the starter's `RuntimeError` or, with `raise_on_max_steps=False`, as a report whose `halted_by` names the reason. A parallel group that would exceed the budget is stopped before its workers run.
+- **Chained fan-outs:** Coordinator -> [3 scouts] -> Merge -> [2 analysts] -> Final gives $T_{\text{crit}}$ = 50 + 200 + 40 + 300 + 30 = 620 ms against $T_{\text{seq}}$ = 1080 ms (1.74x): the critical path takes the slowest worker of each level.
+- **Agentic Amdahl sweep** (K equal 260 ms workers behind a 260 ms coordinator + synthesis share): K = 1, 2, 4, 8, 16, 64 gives 1.00x, 1.50x, 2.50x, 4.50x, 8.50x, 32.50x while the sequential fraction falls from 0.50 to 0.015; with no coordinator share the speed-up is exactly K. The coordinator is the serial fraction that bounds the swarm.
+- **Integration:** Part 2's handoff envelope projects the swarm state down to a worker's `allowed_context_keys` (a 2,000-character telemetry dump never reaches the specialist); Part 3's `VersionedBlackboard` refuses the second of two parallel writers with the same expected version (OCC `CONCURRENCY_CONFLICT`) where the reducer path merges both without conflict; Part 4's Byzantine firewall quarantines an outlier worker (confidence 9.9 against a median of 0.88) before it reaches the `MAX_CONFIDENCE` gather, the swarm token budget stays under 16,000, and the wait-for graph confirms the fan-out/gather diamond is not a deadlock while a Critic/Revise wait cycle is.
 
 ---
 
@@ -156,6 +163,47 @@ graph TD
 Paste the terminal output from running all four Python verification suites:
 
 ```text
+$ python swarm_state_graph_architect.py
+[StateGraph Execution] steps=5 | tokens=1960 | T_seq=1060.0ms | T_crit=560.0ms | Amdahl Speedup=1.8929x
+[Reducer Channels] findings=3 | compute_units=1260 | best_vector=(0.93, 'VEC-P2-INCLINED-38DEG')
+[PASS] Part 1 Architect: State-Graph, Parallel Reducers & Amdahl Speedup Confirmed.
+
+--- Measured run: the instructor graph with simulated latency actually slept (1 ms per modelled ms) ---
+  visited: Coordinator -> Astrogation_P1 -> Astrogation_P2 -> TidalShear_Scanner -> TrajectorySynthesizer
+  modelled T_seq 1060.0 ms | modelled T_crit 560.0 ms | measured wall 590.87 ms | speed-up 1.8929x
+  parallel group wall 310.58 ms against the slowest worker 300.0 ms (ideal) and the workers' sum 800.0 ms (serial)
+
+--- Reducer laws: every permutation of a gather yields the same state ---
+  200 random gathers, all permutations: order independent = True
+  OVERWRITE collision demo: demo: OVERWRITE channel 'status' written by ['w1', 'w2'] (last declared wins) -> state {'status': 'B'}
+
+--- Conditional router refine loop: converges after 2 revisions, or is cut by max_steps ---
+  converging: Drafter -> Critic -> Revise -> Critic -> Revise -> Critic -> Publish | steps 7 | published v2
+  never converging: steps 9 | halted_by: MAX_STEPS_EXCEEDED: Graph exceeded 8 execution transitions.
+
+--- Two fan-outs in sequence: critical path over several levels ---
+  Coordinator -> Scout1 -> Scout2 -> Scout3 -> Merge -> Analyst1 -> Analyst2 -> Final
+  T_seq 1080.0 ms | T_crit 620.0 ms (50 + 200 + 40 + 300 + 30) | speed-up 1.7419x
+
+--- Agentic Amdahl sweep: K equal workers of 260 ms behind a 260 ms coordinator+synthesis share ---
+     K    T_seq   T_crit  speed-up  seq fraction
+     1      520      520     1.00x         0.500
+     2      780      520     1.50x         0.333
+     4     1300      520     2.50x         0.200
+     8     2340      520     4.50x         0.111
+    16     4420      520     8.50x         0.059
+    64    16900      520    32.50x         0.015
+  with a fixed coordinator share the speed-up grows linearly in K only while the workers dominate; the coordinator is the serial fraction.
+
+--- Topology (Mermaid) ---
+  graph TD
+      Coordinator ==> Astrogation_P1
+      Astrogation_P1 --> TrajectorySynthesizer
+      Coordinator ==> Astrogation_P2
+      Astrogation_P2 --> TrajectorySynthesizer
+      Coordinator ==> TidalShear_Scanner
+      TidalShear_Scanner --> TrajectorySynthesizer
+
 $ python deadlock_byzantine_sentinel.py
 [Diamond DAG Check] BLACK cross-edge accepted with 0 false positives.
 [Ship Anomaly 11 Resolved] cycle=['Astrogation', 'ProtocolValidator', 'PayloadBuilder', 'Astrogation'] | preempted=(PayloadBuilder -> Astrogation) | post_cycle=[]

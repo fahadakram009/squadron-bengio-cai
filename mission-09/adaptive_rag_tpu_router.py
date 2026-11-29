@@ -25,13 +25,13 @@ What this file adds on top of the starter
     4. probe_backends() + a bfloat16 matmul micro-benchmark on the selected device.
     5. benchmark(): a 30-query labelled set (10 per route), accuracy and confusion matrix, a threshold sweep,
        and the savings of adaptive routing versus the static baselines.
-    6. self_test(): 36 checks, including the instructor's harness, score monotonicity, decomposition order,
+    6. self_test(): 35 checks, including the instructor's harness, score monotonicity, decomposition order,
        device fallback, cost-model identities, and integration with Parts 2 and 4 (CRAG on sub-queries, the
        Sentinel's hop ceiling / query-cycle guard on the hop sequence).
 
 Run (from the repo root, the shared .venv):
     python mission-09/adaptive_rag_tpu_router.py                  # instructor harness + benchmark + cost tables
-    python mission-09/adaptive_rag_tpu_router.py --selftest       # 36 checks, log in logs/
+    python mission-09/adaptive_rag_tpu_router.py --selftest       # 35 checks, log in logs/
     python mission-09/adaptive_rag_tpu_router.py --check-signoffs # gate: Parts 1-4 ticked in README.md
 """
 
