@@ -1,0 +1,123 @@
+{
+  "mission": "ps10",
+  "station": "01 Systems Architect",
+  "mode": "harness",
+  "timestamp": "2026-11-29T23:26:27",
+  "python": "3.12.15",
+  "tree": {
+    "trace_id": "trace-82db242913ea",
+    "span_count": 3,
+    "total_input_tokens": 1080,
+    "total_output_tokens": 430,
+    "total_tokens": 1510,
+    "total_latency_ms": 261.5,
+    "critical_path_latency_ms": 261.5,
+    "critical_path": [
+      "span-4cc76a74",
+      "span-ad87aeba",
+      "span-efdeeeac"
+    ],
+    "max_depth": 2,
+    "orphan_spans": 0,
+    "status_counts": {
+      "OK": 3,
+      "ERROR": 0,
+      "CIRCUIT_BROKEN": 0
+    }
+  },
+  "simulation": [
+    {
+      "policy": "repeat",
+      "with_breaker": false,
+      "turns": 12,
+      "halted": false,
+      "reason": "",
+      "pattern_cycle": null,
+      "tokens": 10536,
+      "tool_steps": 12,
+      "trace_id": "trace-d7c9dbbac1d2"
+    },
+    {
+      "policy": "repeat",
+      "with_breaker": true,
+      "turns": 2,
+      "halted": true,
+      "reason": "IDENTICAL_TOOL_CYCLE_DETECTED: scan_void_sector({\"sector\": \"SEC-10-VOID\"})",
+      "pattern_cycle": null,
+      "tokens": 1027,
+      "tool_steps": 1,
+      "trace_id": "trace-0e06cf080fe3"
+    },
+    {
+      "policy": "burn",
+      "with_breaker": false,
+      "turns": 12,
+      "halted": false,
+      "reason": "",
+      "pattern_cycle": null,
+      "tokens": 65976,
+      "tool_steps": 12,
+      "trace_id": "trace-12e82a5984c3"
+    },
+    {
+      "policy": "burn",
+      "with_breaker": true,
+      "turns": 3,
+      "halted": true,
+      "reason": "TOKEN_BUDGET_EXCEEDED (4334 > 4096)",
+      "pattern_cycle": null,
+      "tokens": 4214,
+      "tool_steps": 2,
+      "trace_id": "trace-d22bedb94378"
+    },
+    {
+      "policy": "alternate",
+      "with_breaker": false,
+      "turns": 12,
+      "halted": false,
+      "reason": "",
+      "pattern_cycle": null,
+      "tokens": 10536,
+      "tool_steps": 12,
+      "trace_id": "trace-6c91547f3bcc"
+    },
+    {
+      "policy": "alternate",
+      "with_breaker": true,
+      "turns": 5,
+      "halted": true,
+      "reason": "MAX_TOOL_STEPS_EXCEEDED (5 > 4)",
+      "pattern_cycle": "PATTERN_CYCLE period 2: scan_void_sector({\"sector\": \"A\"}) -> calibrate_gyro({\"axis\": \"z\"})",
+      "tokens": 3200,
+      "tool_steps": 4,
+      "trace_id": "trace-0a334b74b267"
+    },
+    {
+      "policy": "nominal",
+      "with_breaker": false,
+      "turns": 3,
+      "halted": false,
+      "reason": "",
+      "pattern_cycle": null,
+      "tokens": 1824,
+      "tool_steps": 3,
+      "trace_id": "trace-3e54ba281bec"
+    },
+    {
+      "policy": "nominal",
+      "with_breaker": true,
+      "turns": 3,
+      "halted": false,
+      "reason": "",
+      "pattern_cycle": null,
+      "tokens": 1815,
+      "tool_steps": 3,
+      "trace_id": "trace-73b4dc4702ea"
+    }
+  ],
+  "tokens_saved_pct": {
+    "repeat": 90.3,
+    "burn": 93.6,
+    "alternate": 69.6
+  }
+}

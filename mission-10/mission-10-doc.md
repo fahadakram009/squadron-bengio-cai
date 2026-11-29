@@ -3,8 +3,8 @@
 **Course:** Conversational AI (WS 2026/27) — Week 10: AI Safety, Semantic Entropy, and Agent Observability  
 **Sector Waypoint:** `SEC-10-VOID` (Boötes Intergalactic Deep Void, $1.25\text{ Million ly}$ from Sol)  
 **AURA Subsystem:** Subsystem 10 — Epistemic Uncertainty Monitor & Dual-Defense Shield Wall  
-**Squadron Name:** `[Insert Squadron / Team Name]`  
-**Public GitHub Repository URL:** `[Insert https://github.com/<your-org>/<your-repo>]`  
+**Squadron Name:** `Bengio (Moodle Group 11)`  
+**Public GitHub Repository URL:** `https://github.com/fahadakram009/squadron-bengio-cai`  
 **Submission Date:** `[YYYY-MM-DD]`  
 
 ---
@@ -15,7 +15,7 @@
 
 | Station Role | Cadet Full Name | Deliverable File | Verification Status |
 | :--- | :--- | :--- | :--- |
-| **Systems Architect** | `[Insert Name]` | `telemetry_trace_architect.py` | `[PASS / VERIFIED]` |
+| **Systems Architect** | `Fahad Akram` | `telemetry_trace_architect.py` | `PASS (40/40)` |
 | **Communications & Protocol Officer** | `[Insert Name]` | `dual_defense_injection_protocol.py` | `[PASS / VERIFIED]` |
 | **Data & Payload Specialist** | `[Insert Name]` | `semantic_entropy_estimator.py` | `[PASS / VERIFIED]` |
 | **Security & Ethics Sentinel** | `Janusz Manczak` | `redteam_privilege_sentinel.py` | `PASS (12/12)` |
@@ -110,6 +110,21 @@ graph TD
 | **Consecutive Identical Tool Loop** | `scan_void_sector({"sector": "SEC-10-VOID"})` | `TRIPPED (True)` | `IDENTICAL_TOOL_CYCLE_DETECTED` |
 | **Runaway Token Exhaustion** | `+3500 tokens` (`5010 > 4096`) | `TRIPPED (True)` | `TOKEN_BUDGET_EXCEEDED` |
 | **Nominal Single Tool Step** | `calibrate_gyro({"axis": "z"})`, `+200 tokens` | `OK (False)` | `WITHIN_OPERATIONAL_ENVELOPE` |
+| **Step Ceiling Boundary** | 4 distinct tool steps recorded, 5th proposed | `TRIPPED (True)` | `MAX_TOOL_STEPS_EXCEEDED (5 > 4)`; the 4th is allowed |
+| **Budget Boundary** | cumulative exactly `4096` / `4097` | `OK` / `TRIPPED` | `TOKEN_BUDGET_EXCEEDED (4097 > 4096)` |
+| **Alternating Pattern A-B-A-B** | `scan_void_sector`, `calibrate_gyro`, repeated | `OK (False)` + `pattern_cycle` reported | not an identical repeat under the formula; halted later by the step ceiling |
+
+- **Rule precedence and boundaries:** the breaker evaluates the identical-repeat rule first (a loop is a loop whatever the budget says), then the step ceiling $K_{\max} = 4$, then the token budget $B_{\max} = 4096$; both inequalities are strict as in the formula, so the 4th tool step and a cumulative total of exactly 4096 tokens pass. `start_span` / `end_span` measure latency on a monotonic clock (a 20 ms sleep yields a 20 ms span); `record_span` keeps the starter's one-shot form. A span with an unknown operation name, negative usage, an unknown trace or parent, or `execute_tool` without a tool name is refused. `guarded_tool_call` puts the breaker in front of a real tool: on a trip it records a `CIRCUIT_BROKEN` span with the reason and does not execute; a crashing tool becomes an `ERROR` span with `error.type`.
+- **Runaway-agent simulation** (scripted agents, $K_{\max} = 4$, $B_{\max} = 4096$):
+
+| Agent | Breaker off | Breaker on | Halted by | Tokens saved |
+| :--- | :---: | :---: | :--- | :---: |
+| repeats the same tool call | 12 turns, 10,536 tokens | 2 turns, 1,027 tokens | `IDENTICAL_TOOL_CYCLE_DETECTED` | 90.3 % |
+| burns tokens (growing prompts) | 12 turns, 65,976 tokens | 3 turns, 4,214 tokens | `TOKEN_BUDGET_EXCEEDED (4334 > 4096)` | 93.6 % |
+| alternates two tools | 12 turns, 10,536 tokens | 5 turns, 3,200 tokens | `MAX_TOOL_STEPS_EXCEEDED (5 > 4)`, pattern cycle period 2 reported | 69.6 % |
+| nominal, three distinct tools | 3 turns | 3 turns | nothing | 0 |
+
+- **Trace tree and export:** `build_trace_tree` returns the nested tree with per-subtree tokens and latency, depth, the critical path (the longest root-to-leaf latency chain, 261.5 ms on the instructor trace), orphan spans promoted to roots, and status counts; `render_tree` prints it; `export_otlp_json` emits the OTLP/JSON `resourceSpans > scopeSpans > spans` shape with typed attribute values and unix-nano timestamps, which a collector accepts. Integration: Part 3's semantic entropy is written to the chat span as `gen_ai.safety.semantic_entropy`, Part 2's CaMeL verdict becomes `gen_ai.safety.taint_level` (a blocked call is an `ERROR` span), and Part 4's RBAC verdict is checked before a guarded tool call.
 
 ---
 
@@ -160,6 +175,47 @@ graph TD
 Paste the terminal output from running all four verification suites:
 
 ```text
+$ python telemetry_trace_architect.py
+[Circuit Breaker Cycle Test] Tripped=True | Reason=IDENTICAL_TOOL_CYCLE_DETECTED: scan_void_sector({"sector": "SEC-10-VOID"})
+[Circuit Breaker Budget Test] Tripped=True | Reason=TOKEN_BUDGET_EXCEEDED (5010 > 4096)
+[Circuit Breaker Nominal Test] Tripped=False | Reason=WITHIN_OPERATIONAL_ENVELOPE
+[OpenTelemetry Tree] trace_id=trace-82db242913ea | spans=3 | total_tokens=1510 | root_children=1
+[PASS] Part 1 OpenTelemetry GenAI Tracer & Circuit Breaker verified successfully!
+trace-82db242913ea  spans=3 tokens=1510 latency=261.5 ms critical_path=261.5 ms
+└─ invoke_agent [aura-void-navigator-v10] in=320 out=140 42.5 ms subtree=1510 tok/261.5 ms status=OK taint=TRUSTED_SYSTEM se=0.21
+    └─ chat [gemini-2.5-pro] in=640 out=210 185.0 ms subtree=1050 tok/219.0 ms status=OK taint=TRUSTED_SYSTEM se=0.19
+        └─ execute_tool scan_void_sector({"sector": "SEC-10-VOID"}) [gemini-2.5-pro] in=120 out=80 34.0 ms subtree=200 tok/34.0 ms status=OK taint=TRUSTED_SYSTEM
+
+--- Runaway-agent simulation: what each breaker rule stops (K_max = 4, B_max = 4096) ---
+  policy     breaker  turns tool steps  tokens  halted by
+  repeat     off         12         12   10536  ran to the turn limit
+  repeat     on           2          1    1027  IDENTICAL_TOOL_CYCLE_DETECTED: scan_void_sector({"sector": "SEC-10-VOID"})
+  burn       off         12         12   65976  ran to the turn limit
+  burn       on           3          2    4214  TOKEN_BUDGET_EXCEEDED (4334 > 4096)
+  alternate  off         12         12   10536  ran to the turn limit
+  alternate  on           5          4    3200  MAX_TOOL_STEPS_EXCEEDED (5 > 4)
+  nominal    off          3          3    1824  completed
+  nominal    on           3          3    1815  completed
+  tokens saved by the breaker: repeat 90.3%, burn 93.6%, alternate 69.6%
+
+--- Trace tree of the 'alternate' run (the period-2 pattern is reported; the step ceiling halts it) ---
+trace-a56e7cacd635  spans=11 tokens=3200 latency=0.08 ms critical_path=0.07 ms
+└─ invoke_agent [aura-void-navigator-v10] in=0 out=0 0.071 ms subtree=3200 tok/0.077 ms status=CIRCUIT_BROKEN taint=TRUSTED_SYSTEM
+    ├─ chat [gemini-2.5-pro] in=300 out=120 0.001 ms subtree=547 tok/0.002 ms status=OK taint=TRUSTED_SYSTEM se=0.2
+    │   └─ execute_tool scan_void_sector({"sector": "A"}) [gemini-2.5-pro] in=120 out=7 0.001 ms subtree=127 tok/0.001 ms status=OK taint=TRUSTED_SYSTEM
+    ├─ chat [gemini-2.5-pro] in=360 out=120 0.0 ms subtree=603 tok/0.001 ms status=OK taint=TRUSTED_SYSTEM se=0.25
+    │   └─ execute_tool calibrate_gyro({"axis": "z"}) [gemini-2.5-pro] in=120 out=3 0.001 ms subtree=123 tok/0.001 ms status=OK taint=TRUSTED_SYSTEM
+    ├─ chat [gemini-2.5-pro] in=420 out=120 0.001 ms subtree=667 tok/0.002 ms status=OK taint=TRUSTED_SYSTEM se=0.3
+    │   └─ execute_tool scan_void_sector({"sector": "A"}) [gemini-2.5-pro] in=120 out=7 0.001 ms subtree=127 tok/0.001 ms status=OK taint=TRUSTED_SYSTEM
+    ├─ chat [gemini-2.5-pro] in=480 out=120 0.0 ms subtree=723 tok/0.001 ms status=OK taint=TRUSTED_SYSTEM se=0.35
+    │   └─ execute_tool calibrate_gyro({"axis": "z"}) [gemini-2.5-pro] in=120 out=3 0.001 ms subtree=123 tok/0.001 ms status=OK taint=TRUSTED_SYSTEM
+    └─ chat [gemini-2.5-pro] in=540 out=120 0.0 ms subtree=660 tok/0.0 ms status=OK taint=TRUSTED_SYSTEM se=0.4
+        └─ execute_tool scan_void_sector({"sector": "A"}) [gemini-2.5-pro] in=0 out=0 0.0 ms subtree=0 tok/0.0 ms status=CIRCUIT_BROKEN taint=TRUSTED_SYSTEM
+
+--- OTLP/JSON export: 11 spans, first span attributes ---
+  {"name": "invoke_agent", "kind": "SPAN_KIND_INTERNAL", "status": {"code": "STATUS_CODE_ERROR", "message": "CIRCUIT_BROKEN"}}
+  [{"key": "gen_ai.operation.name", "value": {"stringValue": "invoke_agent"}}, {"key": "gen_ai.request.model", "value": {"stringValue": "aura-void-navigator-v10"}}, {"key": "gen_ai.usage.input_tokens", "value": {"intValue": "0"}}]
+
 $ python redteam_privilege_sentinel.py
 [Red-Team Test] Role=protocol | Vectors=['DIRECT_OVERRIDE'] | Status=BLOCKED_PROMPT_INJECTION
 [Red-Team Test] Role=data | Vectors=['INDIRECT_BEACON_INJECTION'] | Status=BLOCKED_PROMPT_INJECTION

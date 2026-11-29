@@ -1,0 +1,211 @@
+{
+  "mission": "ps10",
+  "station": "01 Systems Architect",
+  "mode": "selftest",
+  "timestamp": "2026-11-29T23:26:27",
+  "python": "3.12.15",
+  "passed": 40,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "instructor harness: cycle and budget trips, 3 spans, 1510 tokens",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "nominal single step with +200 tokens is within the envelope",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "attributes follow the gen_ai.* conventions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "execute_tool span carries gen_ai.tool.name and gen_ai.tool.call.arguments",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "tree: invoke_agent -> chat -> execute_tool with depths 0, 1, 2",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "tree: subtree aggregates (root subtree = all 1510 tokens, 261.5 ms; tool subtree = 200 tokens)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "tree: critical path is the three-span chain with 261.5 ms",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "unknown operation name is refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "negative usage and negative latency are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "execute_tool without a tool name is refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "unknown trace and unknown parent span are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "invalid status and invalid breaker config are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "start_span opens a span with a start timestamp and no latency yet",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "end_span measures latency (>= 20 ms after a 20 ms sleep) and records usage",
+      "passed": true,
+      "detail": "30.033 ms"
+    },
+    {
+      "name": "ending a closed span is refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "a closed execute_tool span enters the tool history the breaker consults",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "step ceiling: the 4th tool step is allowed, the 5th trips MAX_TOOL_STEPS_EXCEEDED",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "token budget: exactly 4096 cumulative is allowed, 4097 trips",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "a proposal without a tool (pure chat) counts no step and only the budget applies",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "precedence: an identical repeat is reported before the step ceiling when both hold",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "same tool with different arguments is not an identical repeat",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A B A B pattern: not an identical repeat (not tripped by the formula) but reported as a period-2 pattern cycle",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "breaker decisions are logged per trace",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "negative proposed tokens are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "guarded call: first call executes and is recorded with measured latency and output tokens",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "guarded call: the identical repeat is not executed and leaves a CIRCUIT_BROKEN span with the reason",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "guarded call: a broken span is not counted as a tool step",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "guarded call: a crashing tool yields an ERROR span with error.type, not an exception",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "tree: a span whose parent is missing becomes a root and is counted as an orphan",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "render_tree prints one line per span plus a header",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "OTLP/JSON export: resourceSpans > scopeSpans > spans with typed attributes and unix-nano times",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "OTLP/JSON export is serialisable and carries service.name",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "simulation: the repeating agent is halted on its 2nd turn by the identical-call rule",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "simulation: the token-burning agent is halted by the budget before the step ceiling",
+      "passed": true,
+      "detail": "turn 3"
+    },
+    {
+      "name": "simulation: the alternating agent passes the identical rule, is flagged as a pattern, and is halted by the step ceiling at step 5",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "simulation: the nominal three-tool agent completes without a trip",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "simulation: without the breaker the repeating agent burns to the turn limit; the breaker saves most of those tokens",
+      "passed": true,
+      "detail": "10536 vs 1027 tokens"
+    },
+    {
+      "name": "Part 3 semantic entropy lands on the chat span as gen_ai.safety.semantic_entropy",
+      "passed": true,
+      "detail": "1.012 nats, decision ABSTAIN_EPISTEMIC_UNCERTAINTY"
+    },
+    {
+      "name": "Part 2 CaMeL verdict becomes the span's gen_ai.safety.taint_level and a blocked call is an ERROR span",
+      "passed": true,
+      "detail": "BLOCKED_CAMEL_TAINT_VIOLATION"
+    },
+    {
+      "name": "Part 4 RBAC: the Architect's allowed tool runs under the breaker, the forbidden injected call is logged as a blocked ERROR span",
+      "passed": true,
+      "detail": "BLOCKED_PROMPT_INJECTION"
+    }
+  ]
+}
