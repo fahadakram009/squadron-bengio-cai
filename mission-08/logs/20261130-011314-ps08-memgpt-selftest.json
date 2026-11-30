@@ -1,0 +1,161 @@
+{
+  "mission": "ps08",
+  "station": "03 Data & Payload Specialist (implemented by the Architect)",
+  "mode": "selftest",
+  "timestamp": "2026-11-30T01:13:14",
+  "python": "3.12.15",
+  "passed": 30,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "core_memory_append joins with a space and core_memory_replace edits in place",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "unknown block and missing substring are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "invalid constructor arguments are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "instructor harness: interrupt fires and the top memory is safety or telemetry",
+      "passed": true,
+      "detail": "SYSTEM_INTERRUPT(memory_pressure_warning): usage=810/1000 (8"
+    },
+    {
+      "name": "pressure: usage 810/1000 (81.0 %) triggers at tau 0.70, eviction brings it under the threshold",
+      "passed": true,
+      "detail": "810 -> 410, evicted 2"
+    },
+    {
+      "name": "evicted turns are kept verbatim in recall storage and summarised in one archival node",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "the summary node's importance comes from the evicted text (no cue words -> 5.0)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "repeated flushes: after ten 300-token turns the FIFO is back under 70 % and every pressure event ended below the threshold",
+      "passed": true,
+      "detail": "8 events, 8 turns recalled"
+    },
+    {
+      "name": "core memory alone over the budget is reported as core_memory_overflow, not silently ignored",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "a turn below the threshold does not fire",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "negative token counts are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "score components: recency 0.99^48 = 0.6173, importance 1.0, relevance 0.9971 for mem_safety",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "tri-factor table: telemetry 2.7768 > safety 2.6143 > chatter 1.5480",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "weights scale the components linearly",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ablation: recency alone puts the coffee chatter first; importance alone and the combination put the safety or telemetry memory first",
+      "passed": true,
+      "detail": "mem_chatter > mem_telemetry"
+    },
+    {
+      "name": "crowd-out sweep: at equal weights the chatter stays below the safety directive; at alpha_rec 4 and 6 it overtakes it",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "decay: gamma 0.99 has a half-life of about 69 hours",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "cosine similarity: identical 1, orthogonal 0, zero vector 0, mismatched dimensions give no relevance signal",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "search returns top_k by descending score and top_k=0 returns nothing",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "touch_on_access resets the clock and counts the access",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "duplicate node ids are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "text_embedding is deterministic, unit length and order-insensitive; unrelated text is less similar",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "bi-temporal: as of t=5 the old fact is returned, as of t=12 the revised one, and 'now' hides the invalidated node",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "invalidating twice or an unknown node is refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "page_in brings the top archival memories back into the FIFO as tagged turns within the budget",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "page_in stops when the next memory would not fit",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "to_dict is JSON serialisable",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Part 1 ReWOO evidence archived per #E variable and the plasma-density step retrieved by text",
+      "passed": true,
+      "detail": "Measure Veil Nebula shockwave plasma density in pa"
+    },
+    {
+      "name": "Part 4 guardian gates episodic writes: the trusted reflection is archived, the poisoned one never reaches the store",
+      "passed": true,
+      "detail": "REJECTED_PROVENANCE: trust_score=0.20 < 0.75 (provenance=UNT"
+    },
+    {
+      "name": "Part 2 verbal reflection is archived with a text embedding and found again by its exception name",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

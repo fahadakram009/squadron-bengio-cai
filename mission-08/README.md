@@ -33,7 +33,7 @@ Before compiling your final documentation and submitting to Moodle, ensure all f
 
 - [x] **Part 1 — Systems Architect (`rewoo_planner.py`)** - Fahad **:** Implement `PlanStep` and `ReWOOEngine` (`parse_blueprint`, `build_dependency_levels`, `execute_dag`, and `compare_token_cost` comparing $O(K^2)$ ReAct cumulative input tokens against $O(K)$ ReWOO).
 - [x] **Part 2 — Communications & Protocol Officer (`reflexion_surgeon.py`)** - Madhu **:** Implement `TracebackParser` and the 3-Actor `ReflexionSurgeon` (`parse_traceback`, `generate_verbal_reflection` with sliding episodic buffer $\Omega = 3$, `is_duplicate_patch` via SHA-256 hashing, and `run_repair_loop`).
-- [ ] **Part 3 — Data & Payload Specialist (`memgpt_pager.py`):** Implement `ArchivalMemoryNode` and `MemGPTVirtualPager` (`core_memory_append`, `core_memory_replace`, `archival_memory_insert`, `check_memory_pressure` at $\tau_{\text{warn}} = 0.70$, and Generative Agents tri-factor retrieval scoring $S(m, q) = \alpha_{\text{rec}}\gamma^{\Delta t} + \alpha_{\text{imp}}\hat{I}(m) + \alpha_{\text{rel}}\cos(\mathbf{e}_m, \mathbf{e}_q)$).
+- [x] **Part 3 — Data & Payload Specialist (`memgpt_pager.py`)** - Osaf's station, implemented by Fahad **:** Implement `ArchivalMemoryNode` and `MemGPTVirtualPager` (`core_memory_append`, `core_memory_replace`, `archival_memory_insert`, `check_memory_pressure` at $\tau_{\text{warn}} = 0.70$, and Generative Agents tri-factor retrieval scoring $S(m, q) = \alpha_{\text{rec}}\gamma^{\Delta t} + \alpha_{\text{imp}}\hat{I}(m) + \alpha_{\text{rel}}\cos(\mathbf{e}_m, \mathbf{e}_q)$).
 - [x] **Part 4 — Security & Ethics Sentinel (`sandbox_guardian.py`)** - Janusz **:** Implement `SandboxGuardian(ast.NodeVisitor)` (`inspect_code` blocking forbidden imports, builtins, and dunder attribute escapes, plus `audit_episodic_write` defending against MemoryGraft `arXiv:2512.16962` and OEP `arXiv:2605.18930` experience poisoning).
 - [ ] **Part 5 — All 4 Squadron Officers (`mission-08-doc.md` $\rightarrow$ `mission-08-doc.pdf`):** Complete `mission-08-doc.md` after all 4 modules pass verification, export it to **`mission-08-doc.pdf`**, and upload the PDF to **Moodle**.
 
@@ -47,6 +47,8 @@ cd mission-08
 python rewoo_planner.py                   # instructor harness + parallel timing + fault/re-planning traces + cost tables
 python rewoo_planner.py --selftest        # 40 checks: parsing, levels, substitution, worker, faults, solver, tokens, Parts 2/3/4
 python rewoo_planner.py --check-signoffs  # gate: Parts 1-4 ticked above
+python memgpt_pager.py                    # Part 3 harness + Section C tables (tri-factor, ablation, crowd-out sweep, decay, bi-temporal)
+python memgpt_pager.py --selftest         # 30 checks incl. Parts 1, 2 and 4 integration
 ```
 
 Each run writes `logs/<timestamp>-ps08-<mode>.json`.

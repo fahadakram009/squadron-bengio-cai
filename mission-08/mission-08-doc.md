@@ -17,7 +17,7 @@
 | :--- | :--- | :--- | :--- |
 | **Systems Architect** | `Fahad Akram` | `rewoo_planner.py` | `PASS (40/40)` |
 | **Communications & Protocol Officer** | `Madhurima Lakshmi Prabha` | `reflexion_surgeon.py` | `PASS (11/11)` |
-| **Data & Payload Specialist** | `[Insert Name]` | `memgpt_pager.py` | `[PASS / VERIFIED]` |
+| **Data & Payload Specialist** | `Osaf Ahmad` (station) / implemented by `Fahad Akram` | `memgpt_pager.py` | `PASS (30/30)` |
 | **Security & Ethics Sentinel** | `Janusz Manczak` | `sandbox_guardian.py` | `PASS (12/12)` |
 
 ---
@@ -124,18 +124,23 @@ The same trajectory is reproduced twice in `python reflexion_surgeon.py`: once w
 
 ### Section C — Data & Payload Specialist (`memgpt_pager.py`)
 - **MemGPT Context Pressure Interrupt Log ($\tau_{\text{warn}} = 0.70$):**
-  - Token Budget Configured: `[e.g., 1000 tokens]`
-  - Interrupt Triggered At: `[e.g., 816/1000 tokens (81.6%)]`
-  - Eviction Action: `[e.g., Evicted 2 oldest FIFO messages into Archival Storage node evict_1]`
+  - Token Budget Configured: `1000 tokens`, $\tau_{\text{warn}} = 0.70$
+  - Interrupt Triggered At: `810/1000 tokens (81.0%)` on the fourth 200-token telemetry turn (core memory 10 tokens + 4 x 200)
+  - Eviction Action: `Evicted the 2 oldest FIFO messages (50 %) into Archival Storage node evict_4 in one round; usage 810 -> 410 (41.0%)`. The evicted turns are also kept verbatim in recall storage, the summary node gets a text embedding and an importance derived from the evicted text (5.0 here, up to 10 when the turns carry cue words such as *critical* or *shield*). The flush repeats on the oldest half until utilization is back under $\tau_{\text{warn}}$ (ten 300-token turns need several rounds and every event ends below 70 %); if the core memory alone exceeds the budget, a distinct `core_memory_overflow` interrupt is raised instead of a silent no-op.
 - **Generative Agents Tri-Factor Retrieval $S(m, q)$ Table ($\gamma = 0.99$):**
 
 | Archival Node ID | Recency $R(m) = \gamma^{\Delta t}$ | Normalized Importance $\hat{I}(m)$ | Cosine Similarity $\text{Sim}(m, q)$ | Total Score $S(m, q)$ | Rank |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`mem_telemetry`** | `0.9415` | `0.8500` | `0.9897` | `2.7812` | **#1** |
-| **`mem_safety`** | `0.6173` | `1.0000` | `0.9974` | `2.6147` | **#2** |
-| **`mem_chatter`** | `0.9900` | `0.1500` | `0.4086` | `1.5486` | #3 |
+| **`mem_telemetry`** | `0.9415` | `0.8500` | `0.9853` | `2.7768` | **#1** |
+| **`mem_safety`** | `0.6173` | `1.0000` | `0.9971` | `2.6143` | **#2** |
+| **`mem_chatter`** | `0.9900` | `0.1500` | `0.4080` | `1.5480` | #3 |
 
-- **Data Analysis:** `[Explain why combining Importance and Relevance prevents recent low-value chatter from crowding out critical safety directives.]`
+- **Ablation (who ranks first under each factor, query = X-ray shield safety):** relevance only: safety > telemetry > chatter; recency only: **chatter** > telemetry > safety; importance only: safety > telemetry > chatter; combined: telemetry > safety > chatter.
+- **Crowd-out sweep** (raise $\alpha_{\text{rec}}$, keep $\alpha_{\text{imp}} = \alpha_{\text{rel}} = 1$): at 1, 2 and 3 the chatter stays last; at 4 and 6 the one-hour-old coffee note overtakes the 48-hour-old safety directive. The crossing is where $\alpha_{\text{rec}}$ exceeds the importance-plus-relevance gap over the recency gap, $(0.85 + 0.589) / (0.99 - 0.617) = 3.9$.
+- **Recency decay:** $\gamma = 0.99$ per hour has a half-life of 69 hours; the directive keeps 0.617 of its recency after 48 h and 0.185 after a week, which is exactly why recency alone must not decide.
+- **Bi-temporal validity:** the 42 % threshold is superseded by a 55 % revision at $t = 10$; a search *as of* $t = 5$ still returns the old directive, *as of* $t = 12$ the revised one, and a search at "now" never returns the invalidated node. `page_in` brings the top-k archival memories back into the FIFO as tagged system turns while they fit under the budget.
+
+- **Data Analysis:** Each factor answers a different question. Recency asks *how fresh is this memory*, relevance asks *is it about what I am being asked*, and importance asks *would it matter even if nobody asked*. A memory system that ranks by recency alone is a chat log: the ablation shows the coffee-dispenser note, one hour old, ranked first for a question about shield safety, and the crowd-out sweep shows the same thing happening in the combined score as soon as the recency weight passes about 3.9. Relevance on its own fixes the topic but not the stakes: it would still rank a trivial on-topic remark beside a directive. Importance is the term that encodes stakes independently of time and topic, and because the three terms are added, a directive with importance 10 and cosine 0.997 keeps a margin of about 1.4 over the chatter that recency cannot close while the weights are balanced; 48 hours of decay only cost it 0.38. The combination therefore does what a pager must do: keep the context window small by evicting old turns, but make the *recall* decision on what matters and what is asked, not on what happened last. The remaining design choices follow from this: evicted turns are summarised into archival nodes whose importance is estimated from their content, so a flushed warning is not demoted to chatter; superseded facts are closed bi-temporally rather than deleted, so an audit can still ask what the system believed at $t = 5$; and every archival write of a reflection passes the Sentinel's provenance audit first, so a poisoned "memory" never gets an importance score to begin with.
 
 ### Section D — Security & Ethics Sentinel (`sandbox_guardian.py`)
 - **AST Static Sandbox & MemoryGraft / A-MemGuard Audit Log:**
@@ -238,6 +243,41 @@ Repair trajectory with real unit tests (doc Section B):
 --- 11 passed, 0 failed ---
 
 $ python memgpt_pager.py
+=== Subsystem 08 (Part 3): MemGPT Virtual Pager & Tri-Factor Retrieval Verification ===
+  SYSTEM_INTERRUPT(memory_pressure_warning): usage=810/1000 (81.0%) >= 70%. Evicted 2 oldest FIFO messages to Archival Storage in 1 round(s); usage now 410 (41.0%).
+
+Top-2 Retrieved Archival Memories for X-Ray Shield Query:
+  [mem_telemetry] S(m,q)=2.7768 | I=8.5 | dt=6.0h | X-ray flare harmonic filter locked to 6.4 keV iron K-alpha line.
+  [mem_safety] S(m,q)=2.6143 | I=10.0 | dt=48.0h | CRITICAL DIRECTIVE: Never drop magnetic shielding below 42% near Cygnus X-1 X-ray flares.
+[OK] Part 3 (Data & Payload Specialist) verification passed.
+
+--- Pressure event: budget 1000, tau_warn 0.7: usage 810 -> 410 after evicting 2 turn(s) in 1 round(s) ---
+  recall storage now holds 2 verbatim turn(s); archival summary node: evict_4 (importance 5.0)
+
+--- Tri-factor table for the shield-safety query (gamma 0.99, all weights 1) ---
+  node            recency  importance  relevance   score rank
+  mem_telemetry    0.9415      0.8500     0.9853  2.7768 #1
+  mem_safety       0.6173      1.0000     0.9971  2.6143 #2
+  mem_chatter      0.9900      0.1500     0.4080  1.5480 #3
+
+--- Ablation: who ranks first under each factor ---
+  relevance only   mem_safety > mem_telemetry > mem_chatter
+  recency only     mem_chatter > mem_telemetry
+  importance only  mem_safety > mem_telemetry
+  combined         mem_telemetry > mem_safety > mem_chatter
+
+--- Crowd-out sweep: raising the recency weight (importance and relevance weights 1) ---
+  alpha_rec 1.0: mem_telemetry > mem_safety > mem_chatter
+  alpha_rec 2.0: mem_telemetry > mem_safety > mem_chatter
+  alpha_rec 3.0: mem_telemetry > mem_safety > mem_chatter
+  alpha_rec 4.0: mem_telemetry > mem_chatter > mem_safety   <- chatter above the safety directive
+  alpha_rec 6.0: mem_telemetry > mem_chatter > mem_safety   <- chatter above the safety directive
+  chatter overtakes the directive once alpha_rec exceeds (I + Sim gap) / (R gap) = 1.439 / 0.373 = 3.9
+
+--- Recency decay: gamma 0.99 has a half-life of 69.0 hours; after 48 h the safety directive keeps 0.617 of its recency, after a week 0.185 ---
+
+--- Bi-temporal validity: the shield threshold is revised at t = 10 ---
+  as of t=5: ['mem_telemetry', 'mem_safety'] | as of t=12: ['mem_safety_v2', 'mem_telemetry']
 
 $ python sandbox_guardian.py
 === Subsystem 08 (Part 4): AST Sandbox Guardian & MemoryGraft Sentinel Verification ===
