@@ -5,7 +5,7 @@
 **AURA Subsystem:** Subsystem 08 — ReWOO DAG Planner, Reflexion Surgeon & MemGPT Virtual Pager  
 **Squadron Name:** `Bengio (Moodle Group 11)`  
 **Public GitHub Repository URL:** `https://github.com/fahadakram009/squadron-bengio-cai`  
-**Submission Date:** `[YYYY-MM-DD]`  
+**Submission Date:** `2026-11-30`  
 
 ---
 
@@ -87,7 +87,8 @@ graph TD
 ```
 
 **Architectural Summary:**
-- `[Write 3–4 sentences explaining how your four modules connect and how token budget, episodic memory capacity, and provenance security are enforced across the pipeline.]`
+
+- A navigation task enters the ReWOO planner (Part 1), which emits the whole symbolic plan in one call, runs the tool steps level by level in parallel, and hands the resolved evidence to a single solver call, so the input-token bill grows linearly in the number of tools instead of quadratically as in a ReAct loop. When a tool step or a generated patch fails, the Reflexion surgeon (Part 2) parses the traceback, writes a verbal reflection into a sliding episodic buffer of at most three entries, and refuses a patch whose SHA-256 it has already seen, so the repair loop is bounded in both memory and cycles. Every turn of that loop lands in the MemGPT pager (Part 3), which keeps the active context under a token budget by flushing the oldest half of the message queue into archival storage at 70 % utilization and pages memories back in by recency, importance and relevance rather than by position. Before any patch executes or any reflection is archived, the sandbox guardian (Part 4) walks the code's AST to block forbidden imports, builtins and dunder escapes, and audits the write's provenance and trust score, so experience poisoning never reaches the memory that later decisions are made from.
 
 ---
 
@@ -318,7 +319,9 @@ Episodic Audit 3 (Low-Trust Telemetry Source): False -> REJECTED_PROVENANCE: tru
 
 > **Central Question:** *When should an engineering team choose decoupled planning (ReWOO) over interleaved reasoning (ReAct), and how do OS-inspired virtual context paging (MemGPT) and evolving graph-based memory architectures (A-MEM, Mem0g, Zep) overcome the quadratic bottleneck of long-horizon agentic interactions?*
 
-`[Write a concise 1–2 paragraph reflection synthesized by all four squadron members.]`
+The four modules are four answers to one question: how does an agent keep acting correctly when its context is finite and its inputs are untrusted? The planner answers it for compute. By committing to the whole plan before any observation, ReWOO pays two base prompts and then only the evidence, which our mock model confirmed token for token: 4,400 input tokens for five tools against 10,000 for a ReAct loop, and the gap widens quadratically, with the price that a plan assumption falsified at run time needs an explicit re-planning fallback, which we built. The surgeon answers it for errors. Grounding the reflection in a parsed traceback instead of free self-critique, capping the episodic buffer at three and hashing candidate patches turns an open-ended repair loop into one that either converges or stops, and in our runs the error text fed back from the dispatcher was enough for the next trial to correct a 150 % shield setting to a legal one.
+
+The pager and the guardian answer it for memory. A context window is a cache, and the pager treats it as one: the 70 % interrupt evicts the oldest half of the queue into an archival summary, the tri-factor score decides what comes back, and the ablation showed why the score needs all three terms, because recency alone ranks a coffee-dispenser note above a shielding directive and the combined score keeps the directive on top until the recency weight is pushed past 3.9. The guardian closes the loop that the other three open: self-modifying patches are checked statically before they run, and reflections are checked for provenance before they are remembered, which is the only place a MemoryGraft or OEP poisoning can be stopped, since once a poisoned experience has an importance score it is retrieved like any other. The lesson of the mission is that budgets, bounded buffers and provenance checks are not safety add-ons to an agent loop; they are what make the loop a state machine with an exit rather than a process that runs until the plasma reserves are gone.
 
 ---
 
