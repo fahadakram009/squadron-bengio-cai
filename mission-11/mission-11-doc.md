@@ -17,7 +17,7 @@
 | Station Role | Cadet Full Name | Deliverable File | Verification Status |
 | :--- | :--- | :--- | :--- |
 | **Systems Architect** | `Fahad Akram` | `swarm_state_graph_architect.py` | `PASS (33/33)` |
-| **Communications & Protocol Officer** | `[Insert Name]` | `handoff_contract_protocol.py` | `[PASS / VERIFIED]` |
+| **Communications & Protocol Officer** | `Madhurima Lakshmi Prabha` | `handoff_contract_protocol.py` | `PASS (12/12)` |
 | **Data & Payload Specialist** | `[Insert Name]` | `blackboard_debate_consensus.py` | `[PASS / VERIFIED]` |
 | **Security & Ethics Sentinel** | `Janusz Manczak` | `deadlock_byzantine_sentinel.py` | `PASS (12/12)` |
 
@@ -118,9 +118,17 @@ graph TD
 
 | Envelope ID | Mode | Whitelisted Keys | Serialized Payload Reduction ($\eta_{\text{comp}}$) | Caller Stack After Dispatch | Verdict |
 | :--- | :---: | :--- | :---: | :---: | :--- |
-| `ENV-01` | `SUBROUTINE_TOOL` | `["sector_id", "p1_ephemeris"]` | `[e.g., 82.4%]` | `["AndromedaCoordinator"]` | `SCOPED_OK` |
-| `ENV-02` | `PEER_TRANSFER` | `["draft_vector", "safety_bounds"]` | `[e.g., 79.1%]` | `[]` *(Active Pointer Transferred)* | `TRANSFERRED_OK` |
+| `ENV-01` | `SUBROUTINE_TOOL` | `["sector_id", "p1_ephemeris"]` | `94.62%` | `["AndromedaCoordinator"]` | `SCOPED_OK` |
+| `ENV-02` | `PEER_TRANSFER` | `["draft_vector", "safety_bounds"]` | `94.14%` | `[]` *(Active Pointer Transferred)* | `TRANSFERRED_OK` |
 | `ENV-03` | `PEER_TRANSFER` | `hop_count = 6 > max_hops = 5` | `N/A` | `HALTED` | `HOP_LIMIT_EXCEEDED` |
+
+$\eta_{\text{comp}} = 1 - |\text{serialize}(S_{\text{scoped}})| / |\text{serialize}(S_{\text{global}})|$, measured on a global state that also holds 12 chat-history turns, a raw sensor dump and unrelated crew logs. After `ENV-01` the specialist returns `{"trajectory_id": "M31-SAFE-07", "clearance_ly": 0.42}`, which passes the output contract, and the caller stack is popped back to `AndromedaCoordinator` before `ENV-02` runs.
+
+- **Additional contract checks:**
+  - **Output contract:** a reply missing `clearance_ly` is rejected with `SCHEMA_CONTRACT_VIOLATION`.
+  - **Hop limit:** an A ↔ B ping-pong forwarded with `next_hop` (hop count +1 per delegation) is stopped after 6 handoffs (hops 0–5).
+  - **Return order:** in nested subroutines, returning the outer call before the inner one is refused with `RETURN_STACK_MISMATCH`.
+  - **Copy isolation:** the specialist receives a deep copy of its scoped context, so editing it cannot change the coordinator's `global_state`.
 
 ---
 
@@ -203,6 +211,31 @@ $ python swarm_state_graph_architect.py
       Astrogation_P2 --> TrajectorySynthesizer
       Coordinator ==> TidalShear_Scanner
       TidalShear_Scanner --> TrajectorySynthesizer
+
+$ python handoff_contract_protocol.py
+[Subroutine Handoff] active=AstrogationSpecialist | stack=['AndromedaCoordinator'] | compression_ratio=0.0561 | reduction=94.39%
+[Hop Guard Verified] Caught expected error: HOP_LIMIT_EXCEEDED: Envelope 'ENV-LOOP-99' at hop 6 exceeds max_hops=5.
+[PASS] Part 2 Protocol: Least-Context Scoping & Handoff Envelopes Confirmed.
+
+Least-Context compression & delegation stack (doc Section B):
+  ENV-01 SUBROUTINE_TOOL keys=['sector_id', 'p1_ephemeris'] eta_comp=94.62% active=AstrogationSpecialist stack=['AndromedaCoordinator'] -> SCOPED_OK
+         specialist returned -> active=AndromedaCoordinator stack=[]
+  ENV-02 PEER_TRANSFER   keys=['draft_vector', 'safety_bounds'] eta_comp=94.14% active=SafetyCritic stack=[] -> TRANSFERRED_OK
+  ENV-03 PEER_TRANSFER   hop 6 > max 5 -> HALTED (HOP_LIMIT_EXCEEDED)
+
+  [PASS] projection keeps only whitelisted keys + the handoff payload
+  [PASS] eta_comp = 1 - |scoped| / |global| and is above 75%
+  [PASS] SUBROUTINE_TOOL pushes the caller, specialist becomes active
+  [PASS] specialist editing its scoped copy does not change global_state
+  [PASS] validate_response: missing clearance_ly -> SCHEMA_CONTRACT_VIOLATION
+  [PASS] validate_response: complete output -> True
+  [PASS] subroutine return pops the stack and restores the coordinator
+  [PASS] PEER_TRANSFER moves the active pointer without growing the stack
+  [PASS] hop 6 > max_hops 5 -> RuntimeError HOP_LIMIT_EXCEEDED
+  [PASS] hop 5 = max_hops 5 is still allowed
+  [PASS] A <-> B ping-pong via next_hop is stopped after 6 handoffs (hops 0..5)
+  [PASS] nested subroutines return in order; returning the outer one first is refused
+--- 12 passed, 0 failed ---
 
 $ python deadlock_byzantine_sentinel.py
 [Diamond DAG Check] BLACK cross-edge accepted with 0 false positives.

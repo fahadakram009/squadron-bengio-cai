@@ -5,6 +5,7 @@ Deliverable: handoff_contract_protocol.py
 """
 
 from dataclasses import dataclass, field
+import copy
 import enum
 import json
 from typing import Any, Dict, List, Optional
@@ -70,6 +71,39 @@ class ContextScopingGate:
         comp_len = self._serialized_length(compressed)
         return round(comp_len / float(orig_len), 4)
 
+    def compute_eta_comp(self, original: Dict[str, Any], compressed: Dict[str, Any]) -> float:
+        """eta_comp = 1 - |serialize(S_scoped)| / |serialize(S_global)| (the brief's reduction measure)."""
+        if self._serialized_length(original) == 0:
+            return 0.0
+        return round(1.0 - self.compute_compression_ratio(original, compressed), 4)
+
+    @staticmethod
+    def validate_response(envelope: HandoffEnvelope, specialist_output: Dict[str, Any]) -> bool:
+        """Output contract: every required_output_field must be present in the specialist's reply."""
+        missing = [f for f in envelope.required_output_fields if f not in specialist_output]
+        if missing:
+            raise ValueError(
+                f"SCHEMA_CONTRACT_VIOLATION: Specialist '{envelope.recipient}' "
+                f"omitted required output fields: {missing}"
+            )
+        return True
+
+    @staticmethod
+    def next_hop(envelope: HandoffEnvelope, envelope_id: str, recipient: str,
+                 mode: Optional[HandoffMode] = None) -> HandoffEnvelope:
+        """Forwards an envelope one hop further, so hop_count grows on every delegation."""
+        return HandoffEnvelope(
+            envelope_id=envelope_id,
+            sender=envelope.recipient,
+            recipient=recipient,
+            mode=mode or envelope.mode,
+            allowed_context_keys=list(envelope.allowed_context_keys),
+            payload=dict(envelope.payload),
+            required_output_fields=list(envelope.required_output_fields),
+            hop_count=envelope.hop_count + 1,
+            max_hops=envelope.max_hops,
+        )
+
     def process_handoff(
         self, global_state: Dict[str, Any], envelope: HandoffEnvelope
     ) -> Dict[str, Any]:
@@ -89,6 +123,7 @@ class ContextScopingGate:
             if k in global_state
         }
         scoped_state["_handoff_payload"] = dict(envelope.payload)
+        scoped_state = copy.deepcopy(scoped_state)  # the specialist gets a copy, not live references into global_state
 
         if envelope.mode == HandoffMode.SUBROUTINE_TOOL:
             self.caller_stack.append(envelope.sender)
@@ -127,9 +162,147 @@ class ContextScopingGate:
                 f"omitted required output fields: {missing}"
             )
 
+        if envelope.mode == HandoffMode.SUBROUTINE_TOOL and self.caller_stack and self.caller_stack[-1] != envelope.sender:
+            raise ValueError(
+                f"RETURN_STACK_MISMATCH: '{envelope.envelope_id}' returns to '{envelope.sender}', "
+                f"but the top of the caller stack is '{self.caller_stack[-1]}'."
+            )
         if envelope.mode == HandoffMode.SUBROUTINE_TOOL and self.caller_stack:
             self.active_agent = self.caller_stack.pop()
         return self.active_agent
+
+
+# --- extra checks (Madhu) -------------------------------------------------------------
+
+def demo_state() -> Dict[str, Any]:
+    return {
+        "sector_id": "SEC-11-M31",
+        "p1_ephemeris": {"ra": "00h42m44.3s", "dec": "+41d16m09s", "vel_kms": -301.0},
+        "draft_vector": {"trajectory_id": "M31-SAFE-07", "delta_v_kms": 12.4},
+        "safety_bounds": {"max_g": 3.5, "min_clearance_ly": 0.30},
+        "full_chat_history": ["turn_" + str(i) + "_" + ("x" * 120) for i in range(12)],
+        "raw_sensor_dump": "NOISE_" * 200,
+        "unrelated_crew_logs": ["galley inventory", "hydroponics cycle 44"],
+    }
+
+
+def demo_envelopes() -> List[HandoffEnvelope]:
+    return [
+        HandoffEnvelope("ENV-01", "AndromedaCoordinator", "AstrogationSpecialist", HandoffMode.SUBROUTINE_TOOL,
+                        ["sector_id", "p1_ephemeris"], {"objective": "compute_p1_p2_clearance"},
+                        ["trajectory_id", "clearance_ly"], hop_count=1),
+        HandoffEnvelope("ENV-02", "AndromedaCoordinator", "SafetyCritic", HandoffMode.PEER_TRANSFER,
+                        ["draft_vector", "safety_bounds"], {"trajectory_id": "M31-SAFE-07"},
+                        ["approved"], hop_count=2),
+        HandoffEnvelope("ENV-03", "SafetyCritic", "AstrogationSpecialist", HandoffMode.PEER_TRANSFER,
+                        ["sector_id"], {}, [], hop_count=6, max_hops=5),
+    ]
+
+
+def report() -> None:
+    gate = ContextScopingGate()
+    state = demo_state()
+    env1, env2, env3 = demo_envelopes()
+    print("Least-Context compression & delegation stack (doc Section B):")
+    for env in (env1, env2, env3):
+        try:
+            scoped = gate.process_handoff(state, env)
+            eta = gate.compute_eta_comp(state, scoped)
+            verdict = "SCOPED_OK" if env.mode == HandoffMode.SUBROUTINE_TOOL else "TRANSFERRED_OK"
+            print(f"  {env.envelope_id} {env.mode.name:<15} keys={env.allowed_context_keys} "
+                  f"eta_comp={eta:.2%} active={gate.active_agent} stack={gate.caller_stack} -> {verdict}")
+        except RuntimeError as exc:
+            print(f"  {env.envelope_id} {env.mode.name:<15} hop {env.hop_count} > max {env.max_hops} -> HALTED "
+                  f"({str(exc).split(':')[0]})")
+        if env is env1:
+            back = gate.complete_subroutine_return(env1, {"trajectory_id": "M31-SAFE-07", "clearance_ly": 0.42})
+            print(f"         specialist returned -> active={back} stack={gate.caller_stack}")
+    print()
+
+
+def run_tests() -> int:
+    tests = []
+    state = demo_state()
+    env1, env2, env3 = demo_envelopes()
+
+    gate = ContextScopingGate()
+    scoped = gate.process_handoff(state, env1)
+    tests.append(("projection keeps only whitelisted keys + the handoff payload",
+                  set(scoped) == {"sector_id", "p1_ephemeris", "_handoff_payload"}))
+    eta = gate.compute_eta_comp(state, scoped)
+    tests.append(("eta_comp = 1 - |scoped| / |global| and is above 75%",
+                  abs(eta - (1 - gate.compute_compression_ratio(state, scoped))) < 1e-9 and eta > 0.75))
+    tests.append(("SUBROUTINE_TOOL pushes the caller, specialist becomes active",
+                  gate.caller_stack == ["AndromedaCoordinator"] and gate.active_agent == "AstrogationSpecialist"))
+
+    scoped["p1_ephemeris"]["vel_kms"] = 0.0
+    tests.append(("specialist editing its scoped copy does not change global_state",
+                  state["p1_ephemeris"]["vel_kms"] == -301.0))
+
+    try:
+        gate.validate_response(env1, {"trajectory_id": "M31-SAFE-07"})
+        caught = False
+    except ValueError as exc:
+        caught = "SCHEMA_CONTRACT_VIOLATION" in str(exc) and "clearance_ly" in str(exc)
+    tests.append(("validate_response: missing clearance_ly -> SCHEMA_CONTRACT_VIOLATION", caught))
+    tests.append(("validate_response: complete output -> True",
+                  gate.validate_response(env1, {"trajectory_id": "M31-SAFE-07", "clearance_ly": 0.42}) is True))
+    gate.complete_subroutine_return(env1, {"trajectory_id": "M31-SAFE-07", "clearance_ly": 0.42})
+    tests.append(("subroutine return pops the stack and restores the coordinator",
+                  gate.active_agent == "AndromedaCoordinator" and gate.caller_stack == []))
+
+    gate.process_handoff(state, env2)
+    tests.append(("PEER_TRANSFER moves the active pointer without growing the stack",
+                  gate.active_agent == "SafetyCritic" and gate.caller_stack == []))
+
+    try:
+        gate.process_handoff(state, env3)
+        halted = False
+    except RuntimeError as exc:
+        halted = str(exc).startswith("HOP_LIMIT_EXCEEDED")
+    tests.append(("hop 6 > max_hops 5 -> RuntimeError HOP_LIMIT_EXCEEDED", halted))
+
+    edge = HandoffEnvelope("ENV-EDGE", "A", "B", HandoffMode.PEER_TRANSFER, ["sector_id"], {}, [], hop_count=5)
+    try:
+        ContextScopingGate().process_handoff(state, edge)
+        edge_ok = True
+    except RuntimeError:
+        edge_ok = False
+    tests.append(("hop 5 = max_hops 5 is still allowed", edge_ok))
+
+    loop_gate = ContextScopingGate(initial_agent="A")
+    env = HandoffEnvelope("PING-0", "A", "B", HandoffMode.PEER_TRANSFER, ["sector_id"], {}, [], hop_count=0)
+    hops_done = 0
+    try:
+        for i in range(1, 20):
+            loop_gate.process_handoff(state, env)
+            hops_done += 1
+            env = ContextScopingGate.next_hop(env, f"PING-{i}", "A" if env.recipient == "B" else "B")
+    except RuntimeError:
+        pass
+    tests.append(("A <-> B ping-pong via next_hop is stopped after 6 handoffs (hops 0..5)", hops_done == 6))
+
+    nested = ContextScopingGate()
+    outer = demo_envelopes()[0]
+    inner = HandoffEnvelope("ENV-SUB-02", "AstrogationSpecialist", "EphemerisSolver", HandoffMode.SUBROUTINE_TOOL,
+                            ["p1_ephemeris"], {}, ["ra_rad"], hop_count=2)
+    nested.process_handoff(state, outer)
+    nested.process_handoff(state, inner)
+    try:
+        nested.complete_subroutine_return(outer, {"trajectory_id": "x", "clearance_ly": 1})
+        mismatch = False
+    except ValueError as exc:
+        mismatch = "RETURN_STACK_MISMATCH" in str(exc) and nested.caller_stack == ["AndromedaCoordinator", "AstrogationSpecialist"]
+    nested.complete_subroutine_return(inner, {"ra_rad": 0.186})
+    tests.append(("nested subroutines return in order; returning the outer one first is refused",
+                  mismatch and nested.active_agent == "AstrogationSpecialist"
+                  and nested.caller_stack == ["AndromedaCoordinator"]))
+
+    for name, ok in tests:
+        print(f"  [{'PASS' if ok else 'FAIL'}] {name}")
+    failed = sum(not ok for _, ok in tests)
+    print(f"--- {len(tests) - failed} passed, {failed} failed ---")
+    return failed
 
 
 if __name__ == "__main__":
@@ -206,3 +379,8 @@ if __name__ == "__main__":
         assert "HOP_LIMIT_EXCEEDED" in str(exc)
 
     print("[PASS] Part 2 Protocol: Least-Context Scoping & Handoff Envelopes Confirmed.")
+
+    print()
+    report()
+    if run_tests():
+        raise SystemExit(1)

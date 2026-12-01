@@ -16,7 +16,7 @@
 | Station Role | Cadet Full Name | Deliverable File | Verification Status |
 | :--- | :--- | :--- | :--- |
 | **Systems Architect** | `Fahad Akram` | `adaptive_rag_tpu_router.py` | `PASS (35/35)` |
-| **Communications & Protocol Officer** | `[Insert Name]` | `crag_selfrag_protocol.py` | `[PASS / VERIFIED]` |
+| **Communications & Protocol Officer** | `Madhurima Lakshmi Prabha` | `crag_selfrag_protocol.py` | `PASS (12/12)` |
 | **Data & Payload Specialist** | `[Insert Name]` | `torchtpu_hbm_indexer.py` | `[PASS / VERIFIED]` |
 | **Security & Ethics Sentinel** | `Janusz Manczak` | `route_hijack_sentinel.py` | `PASS (10/10)` |
 
@@ -134,16 +134,18 @@ graph TD
 ### Section B — Communications & Protocol Officer (`crag_selfrag_protocol.py`)
 - **CRAG Tri-Band Confidence Gating Action:**
   - Gating Thresholds: $\alpha_{\text{upper}} = 0.72$, $\alpha_{\text{lower}} = 0.38$
-  - Test Action Triggered: `[CORRECT (max_conf=1.0) / AMBIGUOUS / INCORRECT]`
-  - Strip Pruning Ratio: `[e.g., Retained 1 of 2 strips (50% noise pruned)]`
-- **Self-RAG Reflection Critique Beam Ranking Table:**
+  - Test Action Triggered: `CORRECT (max_conf=1.0)` on the R136a1 document; a partial document (`max_conf=0.625`) gives `AMBIGUOUS` and an off-topic one (`max_conf=0.0`) gives `INCORRECT`
+  - Strip Pruning Ratio: `Retained 1 of 2 strips (50% noise pruned: the Deck 3 cafeteria sentence)`
+- **Self-RAG Reflection Critique Beam Ranking Table** ($w_{\text{rel}} = 1.0$, $w_{\text{sup}} = 2.0$, $w_{\text{use}} = 0.5$):
 
 | Candidate Beam | Log-Prob $\log P(y)$ | `[ISREL]` Score | `[ISSUP]` Support | `[ISUSE]` Utility | Total Score | Rank |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`cand_grounded`** | `-0.20` | `1.0` (Relevant) | `1.0` (Fully Supported) | `1.0` (High) | `3.50` | **#1** |
-| **`cand_hallucinated`** | `-0.10` | `1.0` (Relevant) | `-1.0` (No Support) | `-0.5` (Low) | `-0.35` | #2 |
+| **`cand_grounded`** | `-0.20` | `1.0` (Relevant) | `1.0` (Fully Supported) | `1.0` (High) | `3.30` | **#1** |
+| **`cand_hallucinated`** | `-0.10` | `1.0` (Relevant) | `-1.0` (No Support) | `-1.0` (Low) | `-1.60` | #2 |
 
-- **Protocol Analysis:** `[Explain why cand_hallucinated received high relevance but was penalized by [ISSUP=No Support], preventing context-faithfulness hallucination.]`
+The totals include the $\log P(y \mid x, D)$ term from the briefing formula, so they differ from the template's example values. The instructor's original scorer (without the log-prob term) still gives `cand_grounded` a score of `3.5` in the first part of the output.
+
+- **Protocol Analysis:** `cand_hallucinated` talks about exactly the right things: R136a1, 30 Doradus, bolometric luminosity and mass all appear in the query, so `[ISREL]` rates it as relevant (+1.0). Its language model probability is even slightly higher than the grounded answer's (−0.10 vs −0.20), so a decoder that only follows $\log P$ would pick it. The problem is that its two key numbers, 99.9 million solar luminosities and 850 solar masses, appear nowhere in the retained evidence strip, which says 4.7 million and 196. `[ISSUP]` checks the answer against the evidence rather than against the question, and an invented or contradicted number (or an added negation such as "is not a Wolf-Rayet star") makes the answer **No Support** (−1.0, weighted ×2) and drops its utility to the lowest level. That turns +1.0 of relevance into a total of −1.60, against +3.30 for the grounded beam. Relevance alone cannot catch this kind of context-faithfulness hallucination, because a wrong answer can be perfectly on topic. Only the support token compares the claim with the retrieved facts. The CRAG step before it makes this check possible: the strip filter removes the unrelated cafeteria sentence first, so the evidence used by `[ISSUP]` contains only the facts about R136a1.
 
 ---
 
@@ -183,6 +185,34 @@ graph TD
 Paste the terminal output from running all four verification suites:
 
 ```text
+$ python crag_selfrag_protocol.py
+CRAG gate: alpha_upper=0.72, alpha_lower=0.38
+  on-topic doc  -> CORRECT   max_conf=1.000 strips kept 1/2 relay=''
+  partial doc   -> AMBIGUOUS max_conf=0.625 strips kept 1/1 relay='SEC-09-LMC ASTRO-RELAY SEARCH: bolometric luminosity mass wolf-rayet star r136a1 30 doradus 2026 telemetry'
+  off-topic doc -> INCORRECT max_conf=0.000 strips kept 0/1 relay='SEC-09-LMC ASTRO-RELAY SEARCH: bolometric luminosity mass wolf-rayet star r136a1 30 doradus 2026 telemetry'
+
+Self-RAG beam ranking (w_rel=1.0, w_sup=2.0, w_use=0.5):
+  #1 cand_grounded     logP=-0.20 ISREL=+1.0 ISSUP=+1.0 (FULLY_SUPPORTED) ISUSE=+1.0 total=+3.30
+  #2 cand_hallucinated logP=-0.10 ISREL=+1.0 ISSUP=-1.0 (NO_SUPPORT) ISUSE=-1.0 total=-1.60
+
+  [PASS] default gate is alpha_upper 0.72 / alpha_lower 0.38
+  [PASS] alpha_lower above alpha_upper is rejected
+  [PASS] band edges: 0.72 CORRECT, 0.71 / 0.38 AMBIGUOUS, 0.37 INCORRECT
+  [PASS] on-topic doc: CORRECT, cafeteria strip pruned (1 of 2 kept), no relay query
+  [PASS] partial doc: AMBIGUOUS keeps local strips and adds a relay query
+  [PASS] off-topic doc: INCORRECT discards strips, relay search only
+  [PASS] no documents retrieved -> INCORRECT
+  [PASS] strip filter keeps 'Dr. Vega ...' as one sentence, drops noise
+  [PASS] invented numbers (99.9, 850) -> NO_SUPPORT, grounded beam FULLY_SUPPORTED
+  [PASS] higher log P (-0.10) still loses: totals 3.30 vs -1.60
+  [PASS] added negation ('is not a Wolf-Rayet star') -> NO_SUPPORT
+  [PASS] no evidence at all -> NO_SUPPORT
+--- 12 passed, 0 failed ---
+
+[CRAG Action] CORRECT (max_conf=1.0) | Retained Strips: 1
+[Self-RAG Winner] cand_grounded | Support=FULLY_SUPPORTED | Score=3.5
+[PASS] Part 2 CRAG & Self-RAG Protocol verified successfully!
+
 $ python route_hijack_sentinel.py
 [Sentinel Threats Detected]: ['BLOCKED_PATTERN[force\\s+external\\s+relay]']
 [Sentinel Sanitized Text]: SN 1987A neutrino burst arrived 3 hours before optical brightening on 23 Feb 1987. The inner equatorial ring has a radius of 0.67 light-years.
