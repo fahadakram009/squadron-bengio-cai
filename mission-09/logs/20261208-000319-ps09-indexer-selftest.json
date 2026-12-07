@@ -1,0 +1,168 @@
+{
+  "mission": "ps09",
+  "station": "03 Data & Payload Specialist (implemented by the Architect)",
+  "mode": "selftest",
+  "timestamp": "2026-12-08T00:03:19",
+  "python": "3.12.15",
+  "torch": "2.14.1",
+  "device": "cpu",
+  "passed": 31,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "instructor harness: aligned document ranks first and the 2026 telemetry wins the contradiction",
+      "passed": true,
+      "detail": "[('DOC_R136_TELEMETRY', 7.9883), ('DOC_NOISE_0', 1.5142), ('DOC_NOISE_2', 1.3201)]"
+    },
+    {
+      "name": "device: tpu > cuda > cpu dispatch and the index lives on it",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "MaxSim: float32 tensor code equals the explicit loop definition",
+      "passed": true,
+      "detail": "2.04848 vs 2.04848"
+    },
+    {
+      "name": "MaxSim: bfloat16 result is within half-precision tolerance of the reference",
+      "passed": true,
+      "detail": "diff 0.0003"
+    },
+    {
+      "name": "MaxSim: identical document scores Q_len (every query token finds a cosine of 1)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "MaxSim: scale invariance (normalisation) and output dtype float32 of shape [B]",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "MaxSim: einsum form equals the batched form for one query against M documents",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "MaxSim: shape and dimension mismatches are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "padding mask: masked padded tokens give the unpadded score; without the mask the junk tokens change it",
+      "passed": true,
+      "detail": "masked 2.049 unmasked 4.297"
+    },
+    {
+      "name": "query mask: padded query tokens contribute nothing",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "a fully padded document scores 0, not NaN",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "rank_documents_maxsim: sorted descending, 4-decimal scores, one id per document; mismatched ids refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "in-HBM index: variable-length documents are padded to the longest with a mask, stored in bfloat16 on the device",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "in-HBM search: the full match ranks first, the partial match second, noise last",
+      "passed": true,
+      "detail": "[('full_match', 5.9961), ('short_match', 3.5952), ('long_noise', 1.6963), ('mid_noise', 1.3687)]"
+    },
+    {
+      "name": "in-HBM search matches rank_documents_maxsim on the padded tensors",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "adding a longer document re-pads the existing index; duplicate ids are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "index memory accounting: 5 docs x 25 tokens x 32 dims x 2 bytes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "empty index returns no hits",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "benchmark: bfloat16 and float32 agree on the top document and differ by less than 0.5 in score over 300 documents",
+      "passed": true,
+      "detail": "diff 0.0105, bf16 0.74 ms, fp32 0.44 ms"
+    },
+    {
+      "name": "weights follow the formula: 2026 telemetry 0.55*0.98 + 0.45*1 = 0.989, 1978 catalogue 0.55*0.60 + 0.45*e^-1.92 = 0.396",
+      "passed": true,
+      "detail": "0.989 / 0.396"
+    },
+    {
+      "name": "resolution records the superseded claim as (doc_id, value, year) and an audit line per claim",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "the briefing's EpistemicContradictionResolver alias gives the same answer",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "alpha sweep on the 1994 archive vs 2026 drone paradox: the drone wins at low alpha, the archive from about 0.57 up",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ties: with alpha 1 (authority only) equal authorities go to the newer claim",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "decay: lambda 0 ignores age; a very large lambda makes recency 0 for anything not from this year",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mixed (entity, attribute) claims, empty input, bad alpha and bad authority are refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "resolve_all groups by (entity, attribute) and resolves each group",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "resolution is JSON serialisable",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Part 1: the router's hop sub-queries, token-embedded with its hashed embedding, retrieve the progenitor and ring documents by MaxSim and never the coffee recipe",
+      "passed": true,
+      "detail": "['progenitor', 'progenitor']"
+    },
+    {
+      "name": "Part 2: CRAG lexical relevance and MaxSim agree on the best document for the progenitor query",
+      "passed": true,
+      "detail": "CRAG progenitor, MaxSim progenitor"
+    },
+    {
+      "name": "Part 4 sentinel inspects a retrieved chunk before it is indexed",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

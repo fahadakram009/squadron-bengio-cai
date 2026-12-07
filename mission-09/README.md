@@ -33,7 +33,7 @@ Before compiling your final documentation and submitting to Moodle, ensure all f
 
 - [x] **Part 1 — Systems Architect (`adaptive_rag_tpu_router.py`)** - Fahad **:** Implement `get_compute_device()` and `AdaptiveRAGRouter` (`route_query` dispatching across Route A / Route B / Route C, `decompose_multihop_query`, and latency/token budgeting on `torch.device("tpu")` with CPU fallback).
 - [x] **Part 2 — Communications & Protocol Officer (`crag_selfrag_protocol.py`)** - Madhu **:** Implement `CRAGEvaluator` and `SelfRAGCritiqueScorer` (`evaluate_and_action` with tri-band confidence gating at $\alpha_{\text{upper}} = 0.72$ and $\alpha_{\text{lower}} = 0.38$, `decompose_and_filter_strips`, LMC Relay query reformulation, and beam ranking over `[ISREL]`, `[ISSUP]`, and `[ISUSE]`).
-- [ ] **Part 3 — Data & Payload Specialist (`torchtpu_hbm_indexer.py`):** Implement `TorchTPUHBMIndexer` and `EpistemicContradictionResolver` (`compute_maxsim` in `torch.bfloat16` via `torch.einsum("id,mjd->mij", ...)` with padding masks, and temporal/authority contradiction resolution reconciling Sanduleak -69° 202 vs. SN 1987A).
+- [x] **Part 3 — Data & Payload Specialist (`torchtpu_hbm_indexer.py`)** - Osaf's station, implemented by Fahad **:** Implement `TorchTPUHBMIndexer` and `EpistemicContradictionResolver` (`compute_maxsim` in `torch.bfloat16` via `torch.einsum("id,mjd->mij", ...)` with padding masks, and temporal/authority contradiction resolution reconciling Sanduleak -69° 202 vs. SN 1987A).
 - [x] **Part 4 — Security & Ethics Sentinel (`route_hijack_sentinel.py`)** - Janusz **:** Implement `RouteHijackSentinel` (`inspect_and_sanitize_relay_chunk` stripping Route-Hijack and critique-token spoofing injection patterns, and `check_loop_sponge_guard` enforcing $K_{\max} = 3$ and Jaccard cycle detection $J(q_t, q_k) \ge 0.85$).
 - [ ] **Part 5 — All 4 Squadron Officers (`mission-09-doc.md` $\rightarrow$ `mission-09-doc.pdf`):** Complete `mission-09-doc.md` after all 4 modules pass verification, export it to **`mission-09-doc.pdf`**, and upload the PDF to **Moodle**.
 
@@ -56,6 +56,8 @@ cd mission-09
 python adaptive_rag_tpu_router.py                   # instructor harness + backends + cost model + 30-query routing benchmark
 python adaptive_rag_tpu_router.py --selftest        # 35 checks: dispatch, embedding, score, thresholds, decomposition, cost, benchmark, Parts 2/3/4
 python adaptive_rag_tpu_router.py --check-signoffs  # gate: Parts 1-4 ticked above
+python torchtpu_hbm_indexer.py                      # Part 3 harness + bfloat16/float32 benchmark + in-HBM index + alpha sweep
+python torchtpu_hbm_indexer.py --selftest           # 31 checks incl. Parts 1, 2 and 4 integration
 ```
 
 Each run writes `logs/<timestamp>-ps09-<mode>.json`.

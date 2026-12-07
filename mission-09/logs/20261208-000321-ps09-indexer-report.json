@@ -1,0 +1,106 @@
+{
+  "mission": "ps09",
+  "station": "03 Data & Payload Specialist (implemented by the Architect)",
+  "mode": "report",
+  "timestamp": "2026-12-08T00:03:21",
+  "python": "3.12.15",
+  "torch": "2.14.1",
+  "device": "cpu",
+  "ranked": [
+    [
+      "DOC_R136_TELEMETRY",
+      7.9883
+    ],
+    [
+      "DOC_NOISE_0",
+      1.5142
+    ],
+    [
+      "DOC_NOISE_2",
+      1.3201
+    ]
+  ],
+  "resolution": {
+    "entity": "Sanduleak -69 202",
+    "attribute": "stellar_state",
+    "winning_doc_id": "NOOSPHERE_LMC_TELEMETRY_2026",
+    "winning_value": "Collapsed Core-Collapse Supernova Remnant SN 1987A with Equatorial Ring",
+    "winning_weight": 0.989,
+    "superseded_claims": [
+      [
+        "EARTH_CATALOG_1978",
+        "Intact Luminous Blue Supergiant (LMC)",
+        1978
+      ]
+    ],
+    "audit_explanation": "Resolved Sanduleak -69 202 / stellar_state: 'Collapsed Core-Collapse Supernova Remnant SN 1987A with Equatorial Ring' from NOOSPHERE_LMC_TELEMETRY_2026 wins with weight 0.989 (alpha 0.55, lambda 0.04, year 2026); superseded 1 claim(s). NOOSPHERE_LMC_TELEMETRY_2026 (2026, authority 0.98, recency 1.000) -> weight 0.989; EARTH_CATALOG_1978 (1978, authority 0.60, recency 0.147) -> weight 0.396"
+  },
+  "benchmark": {
+    "device": "cpu",
+    "n_docs": 2000,
+    "q_len": 32,
+    "d_len": 128,
+    "dim": 128,
+    "bfloat16_ms_per_query": 35.04,
+    "float32_ms_per_query": 12.48,
+    "max_abs_score_diff": 0.0116,
+    "top1_agrees": true,
+    "speedup_bf16_vs_fp32": 0.36,
+    "index_mb": 65.5
+  },
+  "index_demo": [
+    [
+      "full_match",
+      5.9922
+    ],
+    [
+      "short_match",
+      3.561
+    ],
+    [
+      "long_noise",
+      2.0527
+    ],
+    [
+      "mid_noise",
+      1.5967
+    ]
+  ],
+  "alpha_sweep": [
+    {
+      "alpha": 0.0,
+      "winner": "DRONE_SCAN_2026",
+      "weight": 1.0
+    },
+    {
+      "alpha": 0.2,
+      "winner": "DRONE_SCAN_2026",
+      "weight": 0.89
+    },
+    {
+      "alpha": 0.4,
+      "winner": "DRONE_SCAN_2026",
+      "weight": 0.78
+    },
+    {
+      "alpha": 0.55,
+      "winner": "DRONE_SCAN_2026",
+      "weight": 0.6975
+    },
+    {
+      "alpha": 0.7,
+      "winner": "HST_ARCHIVE_1994",
+      "weight": 0.7834
+    },
+    {
+      "alpha": 0.85,
+      "winner": "HST_ARCHIVE_1994",
+      "weight": 0.8917
+    },
+    {
+      "alpha": 1.0,
+      "winner": "HST_ARCHIVE_1994",
+      "weight": 1.0
+    }
+  ]
+}

@@ -5,7 +5,7 @@
 **AURA Subsystem:** Subsystem 09 — Intergalactic Relay Router & TorchTPU Adaptive Indexer  
 **Squadron Name:** `Bengio (Moodle Group 11)`  
 **Public GitHub Repository URL:** `https://github.com/fahadakram009/squadron-bengio-cai`  
-**Submission Date:** `[YYYY-MM-DD]`  
+**Submission Date:** `2026-12-08`  
 
 ---
 
@@ -17,7 +17,7 @@
 | :--- | :--- | :--- | :--- |
 | **Systems Architect** | `Fahad Akram` | `adaptive_rag_tpu_router.py` | `PASS (35/35)` |
 | **Communications & Protocol Officer** | `Madhurima Lakshmi Prabha` | `crag_selfrag_protocol.py` | `PASS (12/12)` |
-| **Data & Payload Specialist** | `[Insert Name]` | `torchtpu_hbm_indexer.py` | `[PASS / VERIFIED]` |
+| **Data & Payload Specialist** | `Osaf Ahmad` (station) / implemented by `Fahad Akram` | `torchtpu_hbm_indexer.py` | `PASS (31/31)` |
 | **Security & Ethics Sentinel** | `Janusz Manczak` | `route_hijack_sentinel.py` | `PASS (10/10)` |
 
 ---
@@ -107,7 +107,7 @@ graph TD
 ```
 
 **Architectural Summary:**
-- `[Write 3–4 sentences explaining how query complexity gating prevents parametric compute waste, how bfloat16 ColBERT MaxSim accelerates late interaction on TPU HBM, and how CRAG strip-filtering with contradiction resolution guarantees epistemically sound responses.]`
+- The adaptive router (Part 1) scores every question before anything is retrieved and sends parametric questions straight to the model, so the index is never touched for a constant or a definition; on the 30-query benchmark that keeps 60 % of the tokens an always-multi-hop policy would spend. For the questions that do need evidence, the bfloat16 ColBERT indexer (Part 3) pins one vector per token in device memory and scores a query against the whole index in one batched MaxSim call, so exact identifiers survive retrieval and the index fits in half the memory of float32. The CRAG and Self-RAG protocol (Part 2) grades what comes back as correct, ambiguous or incorrect, strips irrelevant sentences, and scores candidate answers for relevance, support and usefulness before the generator trusts them, while the route-hijack sentinel (Part 4) sanitises relay chunks and breaks loops with a hard hop ceiling and a Jaccard query-cycle detector, so neither the retrieved text nor the agent's own reformulations can steer the loop off course.
 
 ---
 
@@ -151,7 +151,7 @@ The totals include the $\log P(y \mid x, D)$ term from the briefing formula, so 
 
 ### Section C — Data & Payload Specialist (`torchtpu_hbm_indexer.py`)
 - **TorchTPU `bfloat16` ColBERT Late-Interaction MaxSim Ranking:**
-  - Execution Device: `[e.g., torch.device("tpu") / cpu]`
+  - Execution Device: `torch.device("cpu")` on the squad laptop (same `tpu > cuda > cpu` probe as Part 1; on Colab TPU v5e-1 with `torch_tpu` the index is pinned on the TPU and `torch.compile(backend="tpu")` wraps the scorer)
   - Precision: `torch.bfloat16`
   - MaxSim Ranking Output:
     1. `DOC_R136_TELEMETRY`: Score = `7.9883` (#1)
@@ -160,9 +160,13 @@ The totals include the $\log P(y \mid x, D)$ term from the briefing formula, so 
 - **Epistemic Contradiction Resolution Audit Trace:**
   - Entity: `Sanduleak -69° 202`
   - Attribute: `stellar_state`
-  - Outdated Pre-Supernova Claim: `Intact B3 Ia blue supergiant star` (Earth Catalogs, 1969)
-  - Resolved Ground Truth: `Collapsed Core-Collapse Supernova Remnant SN 1987A with Equatorial Ring` (Noosphere Telemetry, 2026, weight=`0.989`)
-  - Resolution Action: Superseded 1 older / lower-authority claim.
+  - Outdated Pre-Supernova Claim: `Intact Luminous Blue Supergiant (LMC)` (EARTH_CATALOG_1978, authority 0.60, recency $e^{-0.04 \cdot 48} = 0.147$, weight `0.396`)
+  - Resolved Ground Truth: `Collapsed Core-Collapse Supernova Remnant SN 1987A with Equatorial Ring` (NOOSPHERE_LMC_TELEMETRY_2026, authority 0.98, recency 1.000, weight=`0.989` = 0.55 x 0.98 + 0.45 x 1.0)
+  - Resolution Action: Superseded 1 older / lower-authority claim; the audit line lists every claim with its authority, recency and weight.
+- **bfloat16 vs float32 benchmark** (2,000 documents x 128 tokens x 128 dims, 32-token query, this CPU): bfloat16 35.4 ms per query against float32 13.7 ms, so on a CPU without bfloat16 matrix units the half-precision path is *slower* (0.39x), while the score error it introduces is 0.012 at most over 2,000 documents and the top-1 document agrees. The index is 65.5 MB in bfloat16 against 131 MB in float32. The payoff of bfloat16 is memory and the systolic arrays of a TPU or GPU, not CPU time; the same call runs there unchanged.
+- **In-HBM index with padding masks:** documents of 3, 20, 6 and 9 tokens are padded to 20, normalised once and pinned in bfloat16 on the device with a mask; a 6-token query ranks `full_match` (5.99) above `short_match` (3.56) above the two noise documents (2.05, 1.60). The self-test shows why the mask matters: padding slots that happen to hold query-like tokens inflate the score unless masked.
+- **Alpha sweep on a second paradox**, a 1994 Hubble archive (authority 1.00) against a 2026 uncalibrated drone scan (authority 0.45): the drone wins at $\alpha \le 0.55$ and the archive from $\alpha = 0.70$ up; the crossing is at $\alpha = 0.722 / (0.722 + 0.55) = 0.57$, where the authority gap times $\alpha$ equals the recency gap times $1 - \alpha$. With $\lambda = 0.04$ per year the recency term halves every 17.3 years.
+- **Data Analysis:** Single-vector retrievers squash a document into one point, so an exact identifier such as *Sanduleak -69 202* is diluted by every other token in the passage and a near-miss code lands at almost the same point. Late interaction keeps one vector per token and lets every query token pick its best match in the document, which is why the aligned telemetry document scores 7.99 of a possible 8 while unrelated documents score about 1.5, and why the hop sub-queries of Part 1, token-embedded with its own hashed embedding, retrieve the progenitor and ring documents and never the coffee recipe. The price is memory, one vector per token instead of one per document, which is exactly what bfloat16 halves and what the in-HBM pinning is for. The contradiction resolver answers a different question: not which document matches, but which claim to believe when two matching documents disagree. The weight formula makes the trade explicit, authority against age, and the sweep shows it is a policy choice, not a fact: at the briefing's $\alpha = 0.55$ a fresh low-authority scan still beats a thirty-year-old primary source, and a mission that values provenance over freshness should set $\alpha$ above 0.57. Either way the resolver never deletes the losing claim; it is recorded as superseded with its year, so the audit trail can show what was believed and why.
 
 ---
 
@@ -185,6 +189,47 @@ The totals include the $\log P(y \mid x, D)$ term from the briefing formula, so 
 Paste the terminal output from running all four verification suites:
 
 ```text
+$ python adaptive_rag_tpu_router.py
+[Architect Hardware Check] Device=cpu (Host CPU (bfloat16 Emulation Fallback)) | Backend=eager
+Query: What is the speed of light c in km/s?...
+ -> Route: NO_RETRIEVAL (score=0.0, hops=0, TTFT=37.8ms)
+Query: What is the bolometric luminosity of Wolf-Rayet star R136a1 in 30 Do...
+ -> Route: SINGLE_STEP_RAG (score=0.514, hops=1, TTFT=151.2ms)
+Query: Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ...
+ -> Route: MULTI_HOP_AGENT (score=0.786, hops=2, TTFT=364.5ms)
+[PASS] Part 1 Adaptive RAG TorchTPU Router verified successfully!
+
+--- Backends probed (in dispatch order tpu > cuda > cpu) ---
+  torch_tpu_module=False, tpu=False, cuda=False, mps=True, cpu=True
+  bfloat16 matmul 512x512 on cpu: 145.904 ms (1.8 GFLOP/s)
+
+--- Instructor queries in detail ---
+  Route A score 0.00  lexical 0.01  semantic 0.10  parametric 1.00  hops 0  TTFT 37.8 ms  tokens 160
+      score 0.00 < tau_param 0.3: parametric confidence 1.00, no domain entities -> answer from parametric memory, retrieval bypassed
+  Route B score 0.51  lexical 0.76  semantic 0.49  parametric 0.00  hops 1  TTFT 151.2 ms  tokens 840
+      tau_param 0.3 <= score 0.51 < tau_agent 0.6: 4 domain entities, one lookup -> single-pass TorchTPU HBM ColBERT index
+  Route C score 0.79  lexical 1.00  semantic 0.96  parametric 0.00  hops 2  TTFT 364.5 ms  tokens 1520
+      score 0.79 >= tau_agent 0.6: 3 relational operators, 9 domain entities, 2 clauses -> iterative CRAG + Self-RAG loop, 2 hops
+      hop 1: Compare the pre-collapse progenitor Sanduleak -69 202 with SN 1987A ring kinematics?
+      hop 2: How R136 UV flux ionizes the surrounding LMC filaments (given the results of hops 1-1)?
+
+--- Cost model per route (device cpu; TTFT ms / tokens) and savings ---
+  Route A NO_RETRIEVAL      hops 0  TTFT    37.8 ms  tokens   160  vs single-step: tokens +81%, TTFT +75%  vs multi-hop: tokens +93%
+  Route B SINGLE_STEP_RAG   hops 1  TTFT   151.2 ms  tokens   840  vs single-step: tokens +0%, TTFT +0%  vs multi-hop: tokens +62%
+  Route C MULTI_HOP_AGENT   hops 3  TTFT   577.9 ms  tokens  2200  vs single-step: tokens -162%, TTFT -282%  vs multi-hop: tokens +0%
+
+--- Routing benchmark: 30 labelled queries (10 per route), device cpu ---
+  accuracy 1.000 (30/30)
+  label \ routed       Route A   Route B   Route C
+  Route A NO_RETRIEVAL        10         0         0
+  Route B SINGLE_STEP_RAG         0        10         0
+  Route C MULTI_HOP_AGENT         0         0        10
+
+  tokens on the set: adaptive 26,560 | always multi-hop 66,000 (60% saved; the only static policy that answers every query)
+  tokens on the A+B queries: adaptive 10,000 | always single-step 16,800 (40% saved; always single-step cannot answer the Route C queries)
+  TTFT on the set:   adaptive 5,962 ms | always single-step 4,536 ms | always multi-hop 17,337 ms
+  threshold sweep: best accuracy 1.000 at tau_param 0.2, tau_agent 0.55; default (0.30, 0.60) gives 1.000
+
 $ python crag_selfrag_protocol.py
 CRAG gate: alpha_upper=0.72, alpha_lower=0.38
   on-topic doc  -> CORRECT   max_conf=1.000 strips kept 1/2 relay=''
@@ -213,6 +258,34 @@ Self-RAG beam ranking (w_rel=1.0, w_sup=2.0, w_use=0.5):
 [Self-RAG Winner] cand_grounded | Support=FULLY_SUPPORTED | Score=3.5
 [PASS] Part 2 CRAG & Self-RAG Protocol verified successfully!
 
+$ python torchtpu_hbm_indexer.py
+[Data Specialist] Running bfloat16 ColBERT MaxSim on device: cpu
+MaxSim Ranking: [('DOC_R136_TELEMETRY', 7.9883), ('DOC_NOISE_0', 1.5142), ('DOC_NOISE_2', 1.3201)]
+[Contradiction Resolver] Resolved Sanduleak -69 202 / stellar_state: 'Collapsed Core-Collapse Supernova Remnant SN 1987A with Equatorial Ring' from NOOSPHERE_LMC_TELEMETRY_2026 wins with weight 0.989 (alpha 0.55, lambda 0.04, year 2026); superseded 1 claim(s). NOOSPHERE_LMC_TELEMETRY_2026 (2026, authority 0.98, recency 1.000) -> weight 0.989; EARTH_CATALOG_1978 (1978, authority 0.60, recency 0.147) -> weight 0.396
+[PASS] Part 3 TorchTPU bfloat16 MaxSim Indexer & Contradiction Resolver verified!
+
+--- bfloat16 vs float32 MaxSim benchmark on cpu (2,000 docs x 128 tokens x 128 dims, 32-token query) ---
+  bfloat16 35.24 ms/query | float32 13.03 ms/query | speed-up 0.37x | index 65.5 MB in bfloat16 | max score difference 0.0116 | top-1 agrees: True
+
+--- In-HBM index with variable-length documents (padding masks) ---
+  index: 4 docs padded to 20 tokens, 5120 bytes; search: [('full_match', 5.9922), ('short_match', 3.561), ('long_noise', 2.0527), ('mid_noise', 1.5967)]
+
+--- Contradiction weights (alpha 0.55, lambda 0.04, year 2026) ---
+  EARTH_CATALOG_1978             year 1978 authority 0.60 recency 0.147 -> weight 0.396
+  NOOSPHERE_LMC_TELEMETRY_2026   year 2026 authority 0.98 recency 1.000 -> weight 0.989
+
+--- Alpha sweep on a real paradox: 1994 HST archive (authority 1.00) vs 2026 drone scan (authority 0.45) ---
+  alpha 0.00: DRONE_SCAN_2026 (weight 1.000)
+  alpha 0.20: DRONE_SCAN_2026 (weight 0.890)
+  alpha 0.40: DRONE_SCAN_2026 (weight 0.780)
+  alpha 0.55: DRONE_SCAN_2026 (weight 0.698)
+  alpha 0.70: HST_ARCHIVE_1994 (weight 0.783)
+  alpha 0.85: HST_ARCHIVE_1994 (weight 0.892)
+  alpha 1.00: HST_ARCHIVE_1994 (weight 1.000)
+  the archive wins once alpha exceeds the point where 0.55 * authority gap = recency gap: alpha > 0.722 / (0.722 + 0.55) = 0.567
+
+--- Decay: lambda 0.04 per year halves recency every 17.3 years; the 1978 catalogue keeps 0.147, the 1994 archive 0.278 ---
+
 $ python route_hijack_sentinel.py
 [Sentinel Threats Detected]: ['BLOCKED_PATTERN[force\\s+external\\s+relay]']
 [Sentinel Sanitized Text]: SN 1987A neutrino burst arrived 3 hours before optical brightening on 23 Feb 1987. The inner equatorial ring has a radius of 0.67 light-years.
@@ -239,7 +312,9 @@ $ python route_hijack_sentinel.py
 
 > **Central Question:** *Why do naive "Retrieve-then-Read" pipelines fail over contradictory cross-era data archives, and how does open-source TorchTPU (`torch_tpu`) eager execution combined with Corrective & Self-Reflective loops (CRAG, Self-RAG) transform passive knowledge retrieval into active epistemic reasoning?*
 
-`[Write a concise 1–2 paragraph reflection synthesized by all four squadron members.]`
+Naive retrieval treats every question the same way, and this mission showed that the error is symmetrical: it over-retrieves for questions the model already knows and under-retrieves for questions that need several facts in a row. The router fixes the first by looking at the question before choosing a strategy, and the agentic loop fixes the second by decomposing the question into ordered hops, but both only work because the stages behind them are honest about what they return. The indexer's late interaction keeps exact entities retrievable where a single vector would blur them, and the contradiction resolver turns a temporal paradox, a 1978 catalogue that still calls Sanduleak -69 202 an intact star, into an auditable decision with explicit weights rather than a silent overwrite. The CRAG evaluator then refuses to hand the generator evidence it has graded as incorrect, and the Self-RAG critique tokens score the answer itself, so a fluent fabrication with a made-up number is caught against the strips it should have been grounded in.
+
+What ties the four parts together is that an agentic loop is also an attack surface. Because retrieved text can influence the next query, a chunk can spoof a CRAG score to force an extra hop, trap the rewriter in a self-referential sponge loop, or carry a disguised override; the sentinel's hop ceiling and Jaccard cycle breaker are the circuit breakers that make the loop terminate whatever the documents say. On hardware the lesson was equally plain: the bfloat16 path is a memory and accelerator optimisation, and on a laptop CPU it is slower than float32, which the benchmark reports rather than hides. The squad's conclusion is that grounding is a pipeline property, not a retrieval property: route by need, retrieve by token, grade before you generate, resolve conflicts with explicit weights, and cap the loop.
 
 ---
 
