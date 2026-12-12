@@ -1,7 +1,7 @@
 ---
 title: "Mission 12: Tool Connectivity Protocols — Model Context Protocol (MCP)"
 subtitle: "Conversational AI (WS 2026/27) — USSE Noosphere • Sector SEC-12-M33"
-date: "Due: 2027-01-17"
+date: "Due: 2027-01-11"
 ---
 
 # Mission 12: Tool Connectivity Protocols — Model Context Protocol (MCP)
@@ -21,7 +21,7 @@ date: "Due: 2027-01-17"
 * **Active Threat Advisory:** **Ship Anomaly 12 — Protocol Breach, stdio Banner Pollution & Rug-Pull Schema Drift**
 * **Starter Repository:** [https://github.com/Unisvet/couse-c-ai](https://github.com/Unisvet/couse-c-ai) (`mission-12/`)
 * **Reference Specifications:** [MCP Architecture `2026-07-28`](https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture) | [Google Cloud Managed Remote MCP](https://docs.cloud.google.com/mcp/overview)
-* **Due Date:** `2027-01-17`
+* **Due Date:** `2027-01-11` (11 January 2027)
 
 ---
 
@@ -148,8 +148,8 @@ Defend against **Tool Poisoning**, **Rug-Pull Schema Drift**, and unauthorized c
 
 1. **Verify all 4 starter modules** in `mission-12/` until each prints `[PASS]`.
 2. **Complete `mission-12/mission-12-doc.md`** with your Squadron Roster, Architecture Summary, Station Experimental Tables (Sections A–D), exact Terminal Verification Output, and Dialectic Seminar Reflection.
-3. **Export to PDF (`mission-12-doc.pdf`)** and upload to the **Week 12 Assignment Drop-box in Moodle** before `2027-01-17`.
-4. **Transmit your GitHub repository URL** in the USSE Noosphere course portal under **Week 12 $\rightarrow$ Mission**.
+3. **Export your PDF summary (`mission-12-doc.pdf`)** and upload it to the **Week 12 Assignment Drop-box in Moodle** before `2027-01-11` (11 January 2027).
+4. **Submit the link to your GitHub repository containing all solutions** on our course webpage: [https://dlearn-cai.web.app/](https://dlearn-cai.web.app/) under **Week 12 $\rightarrow$ Mission**.
 
 | Component | Points | Evaluation Criteria |
 | :--- | :---: | :--- |

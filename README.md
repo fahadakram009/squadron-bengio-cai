@@ -22,6 +22,8 @@ This repository contains the starter code, briefing specifications, role deliver
 | **Mission 10** | *Boötes Deep Void (`SEC-10-VOID`)* | AI Safety, Semantic Entropy, CaMeL Dual-LLM Injection Defense & OpenTelemetry (`gen_ai.*`) Agent Observability | [`mission-10/`](./mission-10/) |
 | **Mission 11** | *Andromeda Galaxy Core (`SEC-11-M31`)* | Multi-Agent Systems (MAS), State-Graph Reducers, Least-Context Handoffs, Condorcet Debate Quorums, 3-Color DFS Deadlock Defense & Google ADK 2.0 / Antigravity Studio | [`mission-11/`](./mission-11/) |
 | **Mission 12** | *Triangulum Galaxy / NGC 604 (`SEC-12-M33`)* | Model Context Protocol (MCP `2026-07-28` Stateless Core), Streamable HTTP, JSON-RPC 2.0 Frame Sanitization, Progressive Disclosure & Google Cloud Remote MCP / Model Armor Security | [`mission-12/`](./mission-12/) |
+| **Mission 13** | *Sombrero Galaxy / Messier 104 (`SEC-13-M104`)* | Inter-Agent Interoperability, A2A Protocol v1.0, `SKILL.md` Progressive Disclosure & SkillScan Quarantine Gates | [`mission-13/`](./mission-13/) |
+| **Mission 14** | *Virgo Supercluster & M87\* Horizon (`SEC-14-M87`)* | Capstone Readiness, Open Agent Spec Portability, 3-Tier HITL Prime Directive Gate, Conversational SRE & Ethical/Regulatory Safety Audits | [`mission-14/`](./mission-14/) |
 
 ---
 

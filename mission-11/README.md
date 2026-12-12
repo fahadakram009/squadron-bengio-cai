@@ -121,5 +121,5 @@ Open [`mission-11-doc.md`](./mission-11-doc.md) in this directory and complete:
 - **Option C — Browser / GitHub Preview Print-to-PDF:** Open the rendered Markdown preview and choose **Print $\rightarrow$ Save as PDF**.
 
 ### Step 3: Submit in Moodle & USSE Noosphere Portal
-1. **Moodle Submission (Required):** Upload **`mission-11-doc.pdf`** to the **Week 11 Assignment Drop-box in Moodle** before `2027-01-10`.
+1. **Moodle Submission (Required):** Upload **`mission-11-doc.pdf`** to the **Week 11 Assignment Drop-box in Moodle** before `2027-01-04` (4 January 2027), and submit your GitHub repository URL on [https://dlearn-cai.web.app/](https://dlearn-cai.web.app/) under **Week 11 -> Mission**.
 2. **USSE Noosphere Portal:** Push your completed repository to GitHub and transmit your public repository link under **Week 11 (Mission 11) $\rightarrow$ 4. Transmit Solution**.

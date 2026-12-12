@@ -1,0 +1,72 @@
+# ==============================================================================
+# Mission 14 — Part 1: Systems Architect (Starter Template — Ideas Only)
+# Open Agent Specification (arXiv:2510.04173) Declarative IR Manifest
+# Waypoint: SEC-14-M87 (Virgo Supercluster / M87* Horizon)
+#
+# Instructions:
+# Replace all `TODO_*` placeholders with your squadron's actual capstone
+# multi-agent architecture. You must define:
+#   - At least 2 Agents (with distinct roles & llm_config)
+#   - At least 3 Tools (with risk tiers & parameter schemas)
+#   - A Flow topology with explicit `data_flow_edges` connecting nodes
+# ==============================================================================
+
+spec_version: "1.0.0"
+metadata:
+  name: "TODO_SQUADRON_CAPSTONE_SYSTEM"
+  waypoint: "SEC-14-M87"
+  description: "TODO: One-sentence summary of your portable multi-agent capstone."
+
+# ------------------------------------------------------------------------------
+# 1. LLM Configurations (Ideas: gemini-3.8-flash, gpt-6.2-astra, local-gemma-4)
+# ------------------------------------------------------------------------------
+llm_configs:
+  primary_fast:
+    model: "gemini-3.8-flash"
+    temperature: 0.2
+    max_tokens: 2048
+  # TODO: Add a secondary or fallback LLM config (e.g., gpt-6.2-astra or local-gemma-4)
+
+# ------------------------------------------------------------------------------
+# 2. Tool Bindings (Define >= 3 Tools with MCP/REST URIs & Risk Tiers)
+# ------------------------------------------------------------------------------
+tools:
+  - id: "read_star_chart"
+    protocol: "mcp://ship-telemetry/read_star_chart"
+    risk_tier: "LOW_READONLY"
+    description: "TODO: Describe what this read-only tool returns."
+    input_schema:
+      sector_id: "string"
+
+  # TODO: Add at least 2 more tools:
+  #   - One MEDIUM_MUTATION tool (e.g., update_rag_index)
+  #   - One HIGH_IRREVERSIBLE tool (e.g., vent_plasma_core or delete_fleet_roster)
+
+# ------------------------------------------------------------------------------
+# 3. Agents (Define >= 2 Agents referencing llm_configs and tools above)
+# ------------------------------------------------------------------------------
+agents:
+  - id: "TODO_AGENT_1_ID"
+    role: "TODO: e.g., Telemetry & Grounding Analyst"
+    llm_config: "primary_fast"
+    system_prompt: "TODO: Concise persona and epistemic constraints."
+    tools:
+      - "read_star_chart"
+
+  # TODO: Define at least one more Agent (e.g., SRE Reliability Governor / Action Executor)
+
+# ------------------------------------------------------------------------------
+# 4. Flow Topology & DataFlowEdges (Framework-Agnostic Orchestration Graph)
+# ------------------------------------------------------------------------------
+flow:
+  topology: "StateGraph"
+  entry_point: "TODO_AGENT_1_ID"
+  policies:
+    hitl_gate_enabled: true
+    sre_circuit_breaker_enabled: true
+  data_flow_edges:
+    # TODO: Connect your agents, HITL gate, and fallback nodes:
+    # - from: "TODO_AGENT_1_ID"
+    #   to: "TODO_AGENT_2_ID"
+    #   condition: "risk_tier == 'LOW_READONLY'"
+    []

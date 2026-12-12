@@ -41,7 +41,7 @@ Before compiling your final documentation and submitting to Moodle, ensure all f
 - [ ] **Part 2 — Communications & Protocol Officer (`a2a_card_and_task_hub.py`):** Implement RFC 8785 deterministic canonical JSON + HMAC-SHA256 JWS verification for `/.well-known/agent-card.json` and the stateful A2A Task Lifecycle FSM with caller-bound `contextId` protection (A2ABreak defense).
 - [ ] **Part 3 — Data & Payload Specialist (`progressive_skill_router.py`):** Implement Tier 1 Progressive Disclosure routing across the 60-skill starship catalog, detect Skill Collisions, and verify >94% token compression + Precision/Recall >= 0.85.
 - [ ] **Part 4 — Security & Ethics Sentinel (`skillscan_interop_sentinel.py`):** Implement the 4-stage SkillScan & A2A Quarantine Gate (`G1` static/script exfiltration, `G2` Authoritative Context injection / consent carryover, `G3` `allowed-tools` least privilege, `G4` JWS attestation) with signed certificates and UTC audit logs.
-- [ ] **Part 5 — All 4 Squadron Officers (`mission-13-doc.md` -> `mission-13-doc.pdf`):** Complete the squadron report + **Council Activity IV** peer protocol audit section, export to **`mission-13-doc.pdf`**, and upload to **Moodle** before `2027-01-24`.
+- [ ] **Part 5 — All 4 Squadron Officers (`mission-13-doc.md` -> `mission-13-doc.pdf`):** Complete the squadron report + **Council Activity IV** peer protocol audit section, export to **`mission-13-doc.pdf`**, and upload to **Moodle** before `2027-01-18` (18 January 2027).
 
 ---
 
@@ -68,4 +68,4 @@ python skills/sombrero-astrometry/scripts/parallax_calc.py --cluster M104-GC-042
 
 1. **Complete [`mission-13-doc.md`](./mission-13-doc.md)** with Squadron Roster, Architecture Summary, Experimental Reports (Sections A–D), exact `[PASS]` terminal traces, Council Activity IV Peer Audit notes, and Dialectic Seminar Reflection.
 2. **Export to PDF (`mission-13-doc.pdf`)** via VS Code *Markdown PDF* or `pandoc mission-13-doc.md -o mission-13-doc.pdf --pdf-engine=typst`.
-3. **Upload `mission-13-doc.pdf`** to the **Week 13 Assignment Drop-box in Moodle** before `2027-01-24` and transmit your GitHub URL under **Week 13 -> Mission** in the USSE Noosphere portal.
+3. **Upload `mission-13-doc.pdf`** to the **Week 13 Assignment Drop-box in Moodle** before `2027-01-18` (18 January 2027) and submit your GitHub repository URL containing all solutions on [https://dlearn-cai.web.app/](https://dlearn-cai.web.app/) under **Week 13 -> Mission**.

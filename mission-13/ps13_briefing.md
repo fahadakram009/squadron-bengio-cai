@@ -1,7 +1,7 @@
 ---
 title: "Mission 13: Inter-Agent Interoperability & The Agent Skills Open Standard"
 subtitle: "Conversational AI (WS 2026/27) — USSE Noosphere • Sector SEC-13-M104"
-date: "Due: 2027-01-24"
+date: "Due: 2027-01-18"
 ---
 
 # Mission 13: Inter-Agent Interoperability & The Agent Skills Open Standard
@@ -22,7 +22,7 @@ date: "Due: 2027-01-24"
 * **Council Milestone:** **Council Activity IV — Swarm Architecture & Interop Protocol Defense** (4 Space Crystals)
 * **Starter Repository:** [https://github.com/Unisvet/couse-c-ai](https://github.com/Unisvet/couse-c-ai) (`mission-13/`)
 * **Reference Specifications:** [A2A Protocol v1.0](https://a2a-protocol.org/latest/specification/) | [Agent Skills (`agentskills.io`)](https://agentskills.io/specification) | [SkillScan (`arXiv:2601.10338`)](https://arxiv.org/abs/2601.10338) | [A2ABreak (`arXiv:2609.10871`)](https://arxiv.org/abs/2609.10871)
-* **Due Date:** `2027-01-24`
+* **Due Date:** `2027-01-18` (18 January 2027)
 
 ---
 
@@ -161,8 +161,8 @@ Neutralize **Ship Anomaly 13** using the four-tier governance pipeline (`arXiv:2
 
 1. **Verify all 4 starter modules** in `mission-13/` until each prints `[PASS]`.
 2. **Execute Council Activity IV Peer Audit:** Exchange your `SKILL.md` bundle & Agent Card schema with a peer squadron and record one concrete security or trigger-precision improvement in Section 5 of `mission-13-doc.md`.
-3. **Export `mission-13-doc.md` to `mission-13-doc.pdf`** and upload to the **Week 13 Assignment Drop-box in Moodle** before `2027-01-24`.
-4. **Transmit your GitHub repository URL** in the USSE Noosphere portal under **Week 13 $\rightarrow$ Mission**.
+3. **Export your PDF summary (`mission-13-doc.md` $\rightarrow$ `mission-13-doc.pdf`)** and upload it to the **Week 13 Assignment Drop-box in Moodle** before `2027-01-18` (18 January 2027).
+4. **Submit the link to your GitHub repository containing all solutions** on our course webpage: [https://dlearn-cai.web.app/](https://dlearn-cai.web.app/) under **Week 13 $\rightarrow$ Mission**.
 
 | Component | Points | Evaluation Criteria |
 | :--- | :---: | :--- |

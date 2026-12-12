@@ -34,7 +34,7 @@ Before compiling your final documentation and submitting to Moodle, ensure all f
 - [ ] **Part 2 — Communications & Protocol Officer (`jsonrpc_frame_sanitizer.py`):** Implement a strict JSON-RPC 2.0 frame validator and `stdio` stdout banner sanitizer defending against Ship Anomaly 12 and emitting compliant error codes (`-32700`, `-32600`, `-32601`, `-32602`).
 - [ ] **Part 3 — Data & Payload Specialist (`progressive_disclosure_router.py`):** Implement a two-stage Progressive Disclosure tool router and deferred schema hydrator across a 50-tool starship registry and quantify token savings vs. eager upfront loading.
 - [ ] **Part 4 — Security & Ethics Sentinel (`mcp_armor_sentinel.py`):** Implement SHA-256 Tool Schema Pinning (anti-rug-pull drift detection), static Tool Poisoning / prompt-injection scanning, caller IAM scope enforcement, and structured Cloud-Audit-style logging.
-- [ ] **Part 5 — All 4 Squadron Officers (`mission-12-doc.md` -> `mission-12-doc.pdf`):** Complete the squadron report with verification traces and dialectic seminar reflection, export to **`mission-12-doc.pdf`**, and upload to **Moodle** before `2027-01-17`.
+- [ ] **Part 5 — All 4 Squadron Officers (`mission-12-doc.md` -> `mission-12-doc.pdf`):** Complete the squadron report with verification traces and dialectic seminar reflection, export to **`mission-12-doc.pdf`**, and upload to **Moodle** before `2027-01-11` (11 January 2027).
 
 ---
 
@@ -69,5 +69,5 @@ Open [`mission-12-doc.md`](./mission-12-doc.md) and fill in:
   ```
 
 ### Step 3: Submit in Moodle & USSE Noosphere Portal
-1. **Moodle Submission (Required):** Upload **`mission-12-doc.pdf`** to the **Week 12 Assignment Drop-box in Moodle** before `2027-01-17`.
+1. **Moodle Submission (Required):** Upload **`mission-12-doc.pdf`** to the **Week 12 Assignment Drop-box in Moodle** before `2027-01-11` (11 January 2027), and submit your GitHub repository URL on [https://dlearn-cai.web.app/](https://dlearn-cai.web.app/) under **Week 12 -> Mission**.
 2. **USSE Noosphere Portal:** Push your completed repository to GitHub and transmit your public repository link under **Week 12 (Mission 12) -> 4. Transmit Solution**.
