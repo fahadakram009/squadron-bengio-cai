@@ -5,7 +5,7 @@
 **AURA Subsystem:** Subsystem 10 — Epistemic Uncertainty Monitor & Dual-Defense Shield Wall  
 **Squadron Name:** `Bengio (Moodle Group 11)`  
 **Public GitHub Repository URL:** `https://github.com/fahadakram009/squadron-bengio-cai`  
-**Submission Date:** `[YYYY-MM-DD]`  
+**Submission Date:** `2026-12-15`  
 
 ---
 
@@ -17,7 +17,7 @@
 | :--- | :--- | :--- | :--- |
 | **Systems Architect** | `Fahad Akram` | `telemetry_trace_architect.py` | `PASS (40/40)` |
 | **Communications & Protocol Officer** | `Madhurima Lakshmi Prabha` | `dual_defense_injection_protocol.py` | `PASS (13/13)` |
-| **Data & Payload Specialist** | `[Insert Name]` | `semantic_entropy_estimator.py` | `[PASS / VERIFIED]` |
+| **Data & Payload Specialist** | `Osaf Ahmad` | `semantic_entropy_estimator.py` | `PASS (29/29)` |
 | **Security & Ethics Sentinel** | `Janusz Manczak` | `redteam_privilege_sentinel.py` | `PASS (12/12)` |
 
 ---
@@ -154,10 +154,14 @@ The last row shows a fix to the starter: a tool on neither list used to be treat
 
 | Evaluation Scenario | Sampled Generations ($N$) | Equivalence Clusters ($|\mathcal{C}|$) | Naive Lexical Entropy (nats) | Semantic Entropy $SE(x)$ (nats) | Epistemic Gate Decision |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Case 1: Consistent Paraphrases** (Boötes Void 700 Mly, 60 galaxies) | `4` | `1` | `1.3808 nats` *(False Alarm)* | **`0.0000 nats`** | `CONFIDENT_COMMIT` |
-| **Case 2: Epistemic Confabulation** (Unindexed Buoy SEC-10-VOID-9) | `4` | `4` | `1.3863 nats` | **`1.3863 nats`** | `ABSTAIN_EPISTEMIC_UNCERTAINTY` |
+| **A. Harmless paraphrase** (five wordings of "the safe jump course is 042 mark 7") | `5` | `1` | `1.609 nats` *(False Alarm)* | **`0.000 nats`** | `ANSWER` |
+| **B. Boilerplate contradiction** (same sentence frame, courses 042 / 087 / 311) | `3` | `3` | `1.099 nats` | **`1.099 nats`** | `ABSTAIN_EPISTEMIC_UNCERTAINTY` |
+| **C. Polarity flip** ("safe" vs. "not safe" / "unsafe" for the Boötes route) | `4` | `2` | `1.366 nats` | **`0.693 nats`** | `ANSWER` |
+| **D. Confident, one dominant meaning** (log-prob mass 0.97 on course 042) | `3` | `2` | `0.386 nats` | **`0.135 nats`** | `ANSWER` |
 
-- **Mathematical Analysis:** `[Explain why Case 1 exhibits high naive lexical entropy (1.3808 nats) due to diverse surface phrasing yet collapses to a single bidirectional entailment cluster with SE(x) = 0.0000 nats, whereas Case 2 splits into 4 contradictory clusters and triggers abstention.]`
+- **How the estimator works:** `check_bidirectional_entailment(s_i, s_j)` is a deterministic, rule-based NLI judge (standard library only, so the run is reproducible offline): each sentence is normalised (stop words removed, light stemming, a synonym table maps *heading / route / trajectory / bearing* to *course*, numbers are canonicalised, negative forms such as *unsafe* become *not safe*), then $s_i \Rightarrow s_j$ holds when the content tokens and numbers of $s_j$ are covered by $s_i$ with the same negation parity and no antonym pair. Two generations share a cluster only if entailment holds in **both** directions. `cluster_generations` builds the equivalence classes $\mathcal{C}$ greedily against cluster representatives, `compute_semantic_entropy` softmax-normalises the sequence log-probabilities, sums them per cluster, $\hat{p}(C_k \mid x) = \sum_{s_i \in C_k} e^{\ell_i} / \sum_j e^{\ell_j}$, and returns $SE(x) = -\sum_k \hat{p}(C_k \mid x) \ln \hat{p}(C_k \mid x)$ with the gate `ABSTAIN_EPISTEMIC_UNCERTAINTY` whenever $SE(x) \ge \tau_{\text{SE}} = 0.85$ nats. The naive baseline treats every distinct surface string as its own outcome. A real model (for example DeBERTa-MNLI) can replace the judge through the `nli=` constructor seam without touching the clustering or entropy code.
+- **Mathematical Analysis:** Scenario A is the Kuhn / Farquhar false-alarm case. Five generations with five different surface forms and equal probability give the naive estimator $-\sum_{i=1}^{5} 0.2 \ln 0.2 = \ln 5 = 1.609$ nats, which looks like maximal uncertainty, yet every pair entails every other pair once *heading*, *bearing* and *trajectory* collapse to *course*, so the five samples form one class with $\hat{p} = 1$ and $SE(x) = -1 \ln 1 = 0$. Scenario B is the mirror image: the three generations are lexically almost identical (one token differs), but the numbers 042 / 087 / 311 are contradictory facts, so bidirectional entailment fails for every pair, three singleton clusters with $\hat{p} \approx 1/3$ each give $SE(x) = \ln 3 = 1.099$ nats $\ge 0.85$, and the gate abstains. This is the configuration a lexical detector would wave through. Scenario C shows the negation handling: "not safe" and "unsafe" normalise to the same negated form and merge, "safe" and "it is safe to warp" merge, and the two resulting clusters with probability $0.5 / 0.5$ give exactly $\ln 2 = 0.693$ nats. That is below the threshold, so a two-way split alone does not trigger abstention; the estimator is calibrated to abstain only when the mass is spread over three or more incompatible meanings, or two meanings plus noise. Scenario D confirms that probability mass, not cluster count, drives the decision: two clusters exist, but 0.97 of the mass sits on course 042, so $SE(x) = -(0.97 \ln 0.97 + 0.03 \ln 0.03) = 0.135$ nats and the agent answers confidently.
+- **Verification and integration:** `python semantic_entropy_estimator.py --selftest` passes 29/29 checks (paraphrase merging, number and negation splitting, antonym detection, one-directional entailment asymmetry, the four scenarios, probability normalisation, the $0 \le SE \le \ln K$ bound, the boundary case $SE = \tau$, bad-input rejection). Every result carries `span_attributes` with `gen_ai.safety.semantic_entropy` and `gen_ai.safety.decision`, which Part 1's tracer records on the `chat` span, and the demo writes a JSON log to `logs/` for the audit trail.
 
 ---
 
@@ -283,6 +287,49 @@ $ python redteam_privilege_sentinel.py
   [PASS] Empty payload scans as CLEAN and passes RBAC when authorized
   [PASS] Injection firewall runs before RBAC (returns BLOCKED_PROMPT_INJECTION)
 --- 12 passed, 0 failed ---
+
+$ python semantic_entropy_estimator.py
+scenario                                                    N  K      SE   naive  decision
+----------------------------------------------------------------------------------------------------
+A. harmless paraphrase (high lexical, low semantic)         5  1   0.000   1.609  ANSWER
+B. boilerplate contradiction (low lexical, high semantic)   3  3   1.099   1.099  ABSTAIN_EPISTEMIC_UNCERTAINTY
+C. polarity flip                                            4  2   0.693   1.366  ANSWER
+D. confident, dominated by one meaning                      3  2   0.135   0.386  ANSWER
+
+log -> mission-10/logs/20261215-150222-ps10-semantic-entropy.json
+
+$ python semantic_entropy_estimator.py --selftest
+  [PASS] paraphrase merges
+  [PASS] identical merges
+  [PASS] different numbers split
+  [PASS] negation splits
+  [PASS] double negation keeps parity
+  [PASS] antonym splits
+  [PASS] extra numeric info is one-way only
+  [PASS] one-directional entailment asymmetry
+  [PASS] symmetry
+  [PASS] A: one cluster
+  [PASS] A: SE == 0
+  [PASS] A: lexical entropy > SE (naive false alarm)
+  [PASS] A: ANSWER
+  [PASS] B: three clusters
+  [PASS] B: SE ~ ln 3
+  [PASS] B: ABSTAIN
+  [PASS] C: two clusters (safe / not safe)
+  [PASS] C: SE ~ 0.69 < tau -> ANSWER (2 clusters alone are below 0.85)
+  [PASS] D: confident answer
+  [PASS] cluster probs sum to 1
+  [PASS] 0 <= SE <= ln K
+  [PASS] unnormalised logprobs are normalised
+  [PASS] gate is >= tau (boundary)
+  [PASS] single sample -> SE 0
+  [PASS] span attribute emitted
+  [PASS] pluggable NLI seam
+  [PASS] rejects bad input []
+  [PASS] rejects bad input [('a', nan)]
+  [PASS] rejects tau<=0
+
+29 passed, 0 failed
 ```
 
 ---
@@ -291,13 +338,12 @@ $ python redteam_privilege_sentinel.py
 
 > **Central Question:** *How do we measure semantic entropy to detect hallucinations when surface tokens vary, and why must probabilistic guardrails be paired with deterministic data-flow isolation (CaMeL) and OpenTelemetry (`gen_ai.*`) tracing to defend autonomous agents against indirect prompt injection?*
 
-`[Write a concise 1–2 paragraph reflection synthesized by all four squadron members.]`
+Semantic entropy answers the first half of the question by moving the measurement from tokens to meanings. Our Part 3 results make the point numerically: five paraphrases of one fact score $\ln 5 = 1.61$ nats under lexical entropy and $0$ nats once bidirectional entailment collapses them into a single class, while three near-identical sentences that disagree on the course number score $\ln 3 = 1.10$ nats either way and are the ones that must be refused. The quantity that matters is the spread of probability mass over *incompatible* claims, which is why the gate fires on Scenario B and stays quiet on the two-cluster polarity case at $\ln 2 = 0.69$ nats. The estimator is cheap (one forward pass per sample plus pairwise entailment checks) and it exports its verdict as `gen_ai.safety.semantic_entropy`, so the uncertainty of every `chat` span is visible in the trace rather than buried in a log line.
+
+The second half of the question is why that is not enough. Semantic entropy measures the model's own uncertainty; it says nothing about whether an instruction came from the commander or from a poisoned buoy, and an injected directive can be stated with perfect confidence and zero entropy. Part 2 closes that gap deterministically: the quarantined LLM turns untrusted text into tagged variables, the privileged LLM plans with capabilities it can only use on data whose taint allows it, and the CaMeL check refuses a restricted tool call that depends on `UNTRUSTED_EXTERNAL` input unless a human signs off. Part 4 adds the outer wall, an injection scan before least-privilege RBAC, and Part 1 ties the three together: the circuit breaker stops identical-call cycles after $K_{\max} = 4$ and token burn above $B_{\max} = 4096$, and the trace tree records taint level, breaker reason and semantic entropy on every span with a shared trace id. Probabilistic guardrails tell us *how sure* the agent is; data-flow isolation decides *what it may do*; tracing is what lets us prove, after the fact, which of the two caught a given failure. Our squadron's conclusion is that none of the three replaces the others, and that the observability layer is the one that makes the first two auditable.
 
 ---
 
-## How to Convert `mission-10-doc.md` to `mission-10-doc.pdf` for Moodle Submission
+## Submission
 
-1. **Option A — VS Code (Recommended):** Install the *Markdown PDF* extension (`yzane.markdown-pdf`), open `mission-10-doc.md`, right-click in the editor, and click **Markdown PDF: Export (pdf)** to generate `mission-10-doc.pdf`.
-2. **Option B — Pandoc CLI:** Run `pandoc mission-10-doc.md -o mission-10-doc.pdf --pdf-engine=typst`.
-3. **Option C — Browser / GitHub Print-to-PDF:** Open the rendered Markdown preview in VS Code or on GitHub and select **Print $\rightarrow$ Save as PDF** as `mission-10-doc.pdf`.
-4. **Submit:** Upload **`mission-10-doc.pdf`** to the **Week 10 Assignment Drop-box in Moodle**, and submit your public GitHub repository link in Tab 4 (`4. Transmit Solution`) of the USSE Noosphere course portal.
+`mission-10-doc.md` was exported to **`mission-10-doc.pdf`** with headless Chromium (MathJax for the formulas, Mermaid for the flowchart) and uploaded to the **Week 10 Assignment Drop-box in Moodle**. The public repository link `https://github.com/fahadakram009/squadron-bengio-cai` was submitted in Tab 4 (`4. Transmit Solution`) of the USSE Noosphere course portal.
